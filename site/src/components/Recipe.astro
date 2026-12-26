@@ -1,0 +1,28 @@
+---
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components'
+import rust from '../../../rust/examples/recipes.rs?raw'
+import typescript from '../../../typescript/examples/recipes.ts?raw'
+import python from '../../../python/examples/recipes.py?raw'
+import { exampleSource, snippet } from '../snippet'
+
+interface Props {
+  name: 'reuse' | 'logarithmic' | 'triangles' | 'missing' | 'holes'
+}
+const { name } = Astro.props
+---
+<Tabs syncKey="contour-api-language">
+  <TabItem label="Rust">
+    <p>With <code>use contour::&#123;Engine, Layers&#125;</code>, inside a function returning <code>contour::Result&lt;()&gt;</code>:</p>
+    <Code code={snippet(rust, name)} lang="rust" />
+    <p><a href={exampleSource('recipes.rs')}>Complete Rust recipes on GitHub</a></p>
+  </TabItem>
+  <TabItem label="TypeScript">
+    <p>With <code>import &#123; Engine &#125; from '@bokeh/contour'</code>:</p>
+    <Code code={snippet(typescript, name)} lang="ts" />
+    <p><a href={exampleSource('recipes.ts')}>Complete TypeScript recipes on GitHub</a></p>
+  </TabItem>
+  <TabItem label="Python">
+    <Code code={snippet(python, 'imports') + '\n\n' + snippet(python, name)} lang="python" />
+    <p><a href={exampleSource('recipes.py')}>Complete Python recipes on GitHub</a></p>
+  </TabItem>
+</Tabs>

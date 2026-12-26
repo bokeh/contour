@@ -1,0 +1,22 @@
+[package]
+name = "contour-demo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+bokeh-contour = { path = "../rust" }
+contour-tools = { path = "../tools" }
+eframe = { version = "0.31.1", optional = true, default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+plotters = { version = "0.3.7", default-features = false }
+
+[dev-dependencies]
+plotters = { version = "0.3.7", default-features = false, features = ["svg_backend"] }
+
+[features]
+default = ["desktop"]
+desktop = ["dep:eframe", "plotters/bitmap_backend"]
+
+[[bin]]
+name = "contour-demo"
+required-features = ["desktop"]

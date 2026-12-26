@@ -1,0 +1,50 @@
+---
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components'
+import rust from '../../../rust/examples/quickstart.rs?raw'
+import typescript from '../../../typescript/examples/quickstart.ts?raw'
+import wasm from '../../../wasm/examples/wasm.mjs?raw'
+import python from '../../../python/examples/quickstart.py?raw'
+import { exampleSource, snippet } from '../snippet'
+
+interface Props {
+  section?: 'line' | 'band'
+}
+
+const { section = 'line' } = Astro.props
+const base = import.meta.env.BASE_URL
+
+const rustCode = section === 'line'
+  ? ['imports', 'setup', 'line'].map(name => snippet(rust, name)).join('\n\n')
+  : snippet(rust, section)
+const typescriptCode = section === 'line'
+  ? ['setup', 'line'].map(name => snippet(typescript, name)).join('\n\n')
+  : snippet(typescript, section)
+---
+<Tabs syncKey="contour-api-language">
+  <TabItem label="Rust">
+    {section === 'line' && <p>Inside a function returning <code>contour::Result&lt;()&gt;</code>:</p>}
+    <Code code={rustCode} lang="rust" />
+    <p><a href={exampleSource('quickstart.rs')}>Complete Rust example on GitHub</a></p>
+  </TabItem>
+  <TabItem label="TypeScript">
+    <Code code={typescriptCode} lang="ts" />
+    <p><a href={exampleSource('quickstart.ts')}>Complete TypeScript example on GitHub</a></p>
+  </TabItem>
+  <TabItem label="Python">
+    <Code code={snippet(python, section)} lang="python" />
+    <p><a href={exampleSource('quickstart.py')}>Complete Python example on GitHub</a></p>
+  </TabItem>
+  <TabItem label="Raw Wasm">
+    {section === 'line' && <>
+      <p>The raw interface uses memory buffers. Start with the setup below, then request a line.</p>
+      <details>
+        <summary>Load the module and write the four samples</summary>
+        <p><code>bytes</code> is the downloaded <code>contour.wasm</code> module. The <a href={base + 'webassembly/#run-the-examples'}>Wasm guide</a> shows how to load it in a browser.</p>
+        <Code code={snippet(wasm, 'load') + '\n\n' + snippet(wasm, 'setup')} lang="js" />
+      </details>
+    </>}
+    {section === 'band' && <p>The fourth address/count pair describes the filled-point buffer.</p>}
+    <Code code={snippet(wasm, section)} lang="js" />
+    <p><a href={exampleSource('wasm.mjs')}>Complete raw Wasm examples on GitHub</a></p>
+  </TabItem>
+</Tabs>

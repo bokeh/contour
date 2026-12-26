@@ -1,0 +1,16 @@
+---
+title: Read polygon holes
+description: Keep exterior rings and holes together when drawing filled bands.
+---
+
+import Recipe from '../../../components/Recipe.astro'
+
+A filled band can contain several polygons. Each polygon starts with an exterior ring, followed by its holes. This 5 × 5 grid has a constant field and one missing sample at the center, leaving a diamond-shaped hole.
+
+<Recipe name="holes" />
+
+There is one band with one polygon, so `bands = [0, 1]`. That polygon has two rings, so `polygons = [0, 2]`. Its exterior follows the outside of the grid. The inner ring has five points, including the repeated closing point.
+
+The exterior is counterclockwise and the hole is clockwise. Draw both rings as one polygon to keep the center empty. Filling each ring separately would paint over the hole. [Reading the geometry](../../geometry/#filled-bands) explains how bands select polygons and polygons select rings.
+
+Run `cargo run --locked --example recipes` for the complete Rust program. The [Quickstart](../../quickstart/#run-the-complete-examples) covers local package setup.

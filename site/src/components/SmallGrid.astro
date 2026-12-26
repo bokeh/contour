@@ -1,0 +1,37 @@
+---
+import { readFileSync } from 'node:fs'
+import { quickstartExample } from '../../../wasm/examples/wasm.mjs'
+
+interface Props {
+  band?: boolean
+}
+
+const { band = false } = Astro.props
+const result = await quickstartExample(readFileSync('public/api/contour/contour.wasm'))
+const coordinates = band ? result.band : result.line
+const path = Array.from({ length: coordinates.length/2 }, (_, i) =>
+  (i === 0 ? 'M' : 'L') + (40 + 130*coordinates[2*i]!) + ' ' + (165 - 130*coordinates[2*i+1]!)
+).join(' ')
+---
+<figure class="small-grid not-content">
+  <svg viewBox="0 0 210 205" role="img" aria-label={band ? 'The band from 0.25 to 0.75 fills the middle half of one square' : 'Four samples give one vertical contour at x equals 0.5'}>
+    <rect x="40" y="35" width="130" height="130" fill="none" stroke="currentColor" opacity=".45" />
+    <path d={path} fill={band ? 'var(--sl-color-accent)' : 'none'} fill-opacity=".3" stroke="var(--sl-color-accent)" stroke-width="3" />
+    {[0, 1].flatMap(y => [0, 1].map(x => <g>
+      <circle cx={40+130*x} cy={165-130*y} r="12" fill="var(--sl-color-bg)" stroke="currentColor" />
+      <text x={40+130*x} y={170-130*y} text-anchor="middle">{x}</text>
+    </g>))}
+    <text x="40" y="190" text-anchor="middle">0</text>
+    <text x="170" y="190" text-anchor="middle">1</text>
+    <text x="105" y="202" text-anchor="middle">x</text>
+    <text x="15" y="170">0</text>
+    <text x="15" y="40">1</text>
+    <text x="8" y="104">y</text>
+  </svg>
+  <figcaption>{band ? 'Levels 0.25 and 0.75 bound a closed rectangular band.' : 'Numbers in the circles are sample values. Level 0.5 crosses halfway along the horizontal edges.'}</figcaption>
+</figure>
+<style>
+  .small-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; max-width: 32rem; margin-block: 1rem }
+  svg { width: 12rem; flex-shrink: 0; font: 13px system-ui; fill: currentColor }
+  figcaption { flex: 1; min-width: 8rem; font-size: .9rem }
+</style>

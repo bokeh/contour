@@ -1,0 +1,55 @@
+---
+title: Quickstart
+description: Trace one line and fill one band with four samples in Rust, TypeScript, Python or raw WebAssembly.
+---
+
+import ApiExample from '../../components/ApiExample.astro'
+import SmallGrid from '../../components/SmallGrid.astro'
+
+Start with one square and four sample values. The left vertices have value 0 and the right vertices have value 1. Between them, the value rises from left to right.
+
+<p data-html-only>Choose a language tab below. Your selection also applies to the other examples on this page.</p>
+
+## Trace one line
+
+The x and y axes are both `[0, 1]`. Samples are row-major, with x varying fastest, so `[0, 1, 0, 1]` supplies the bottom row first, then the top row.
+
+Ask for level `0.5`. The result joins `(0.5, 1)` to `(0.5, 0)`.
+
+<ApiExample />
+
+<SmallGrid />
+
+Rust stores coordinates as `[x, y]` pairs. In Python each pair is one row of a NumPy array. TypeScript and raw Wasm use flat arrays, so the same line is `[0.5, 1, 0.5, 0]`. With several paths, [offset arrays](../geometry/) tell you where each path starts and ends.
+
+## Fill one band
+
+Continue with the same grid and samples. Two levels, `0.25` and `0.75`, enclose the middle half of the square. Request filled bands to get its boundary.
+
+<ApiExample section="band" />
+
+<SmallGrid band />
+
+The ring has five points. Its last point repeats the first to close it:
+
+```text
+(0.25, 1) → (0.25, 0) → (0.75, 0) → (0.75, 1) → (0.25, 1)
+```
+
+Contours are geometry. Your application chooses how to draw these points, such as on Canvas, in SVG or in a plotting library. [Reading the geometry](../geometry/) explains how to group multiple lines, bands and holes.
+
+## Run the complete examples
+
+Pick the installation command for your project. The links under each example open the complete source file.
+
+| Interface | Command |
+| --- | --- |
+| [Rust](../rust/#install) | `cargo add bokeh-contour` |
+| [TypeScript or JavaScript](../typescript/#install) | `npm install @bokeh/contour` |
+| [Python](../python/#install) | `python -m pip install bokeh-contour` |
+
+From a [source checkout](https://github.com/bokeh/contour), run `cargo run --locked --example quickstart` or, with the Python package installed, `python python/examples/quickstart.py`.
+
+The [raw Wasm guide](../webassembly/) includes the downloadable module, a browser loader and its memory contract. It uses `run(1)` for lines, `run(2)` for bands and `run(3)` for both.
+
+Next, [reuse the grid with new samples](../recipes/reuse/) or [supply a triangle mesh](../recipes/triangles/).

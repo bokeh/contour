@@ -1,0 +1,126 @@
+---
+title: Python API
+description: Constructors, input shapes, NumPy output arrays, threading, limits and errors in bokeh_contour.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import { source } from '../../../guide.mjs'
+import recipes from '../../../../python/examples/recipes.py?raw'
+import { snippet } from '../../snippet'
+
+The <a href={source + 'python/src/bokeh_contour/__init__.py'}>`bokeh_contour` module</a> exports `Engine`, `Output`, `Limits`, `ContourError` and the type aliases `Coordinates` and `Offsets`. See [Getting started with Python](../python/) for installation and examples.
+
+## Engine
+
+Use a factory method to create an engine. Both methods copy the coordinates and connectivity. Reuse the engine for new samples on the same mesh.
+
+### Engine.grid
+
+```python
+Engine.grid(x, y, *, threads=1, limits=Limits())
+```
+
+For a grid of `ny` rows and `nx` columns, supply `x` with shape `(nx,)` and `y` with shape `(ny,)`. Either coordinate can also be an `(ny, nx)` matrix. Each dimension needs at least two samples. Pass `z` with shape `(ny, nx)`.
+
+### Engine.triangulation
+
+```python
+Engine.triangulation(x, y, triangles, *, mask=None, threads=1, limits=Limits())
+```
+
+Supply one-dimensional `x` and `y` arrays of length `n` and an integer `(m, 3)` array of zero-based vertex indices. A boolean or integer `mask` of length `m` excludes faces with nonzero entries. Pass `z` with shape `(n,)`. See [Grids and triangles](../meshes/) for the geometry requirements.
+
+### Engine.contours
+
+```python
+engine.contours(z, levels, layers="both", *, copy_inputs=False)
+```
+
+Returns an [Output](#output). Pass a one-dimensional, strictly increasing sequence of thresholds. Infinite outer thresholds are allowed. NaN thresholds are invalid.
+
+| `layers` | Result | Minimum levels |
+| --- | --- | --- |
+| `"lines"` | Isolines at each threshold | 1 |
+| `"fills"` | Bands between successive thresholds | 2 |
+| `"both"` | Both layers, with no bands for a single level | 1 |
+
+Use real numeric array-like inputs. Only `z` accepts masked entries. Masked or nonfinite samples are [missing](../recipes/missing/). Changing which vertices are missing can rebuild the active topology.
+
+By default the engine borrows aligned, C-contiguous little-endian `float64` inputs directly. For other layouts the wrapper prepares compatible arrays. Pass `copy_inputs=True` to give the workers private copies of both `z` and `levels` for this call. All workers share those copies. See [Safe usage](#safe-usage) before sharing inputs between threads.
+
+### Threads
+
+Set `threads` to a positive integer. On [Pyodide](../python/#pyodide), both constructors require `threads=1` and raise `ValueError` for larger values.
+
+Native workers share the mesh and use separate work buffers. They divide line levels or consecutive bands among themselves. Adjacent groups of bands share an endpoint, but each line level appears only once in the result. Calls on the same engine run one at a time.
+
+### Engine.close
+
+`engine.close()` waits for any active call and releases all workers. It is safe to call again. A `with` block closes the engine on exit. Calling `contours` on a closed engine raises `RuntimeError`.
+
+## Safe usage
+
+**Keep input arrays unchanged until the call returns.** This includes writes through slices or other views of the same memory. Modifying or resizing an array while Rust reads it can corrupt the result or crash Python.
+
+* **During setup**, keep coordinates, triangle indices and any face mask stable. The engine copies them, so you can reuse those arrays once the constructor returns.
+* **During extraction**, protect both `z` and `levels`. The native call releases the GIL. The engine lock serializes calls on that engine, but other threads can still write to your arrays.
+* **After extraction**, you can overwrite the inputs. Each result owns its arrays, so you can keep using them after the next call and after the `with` block closes the engine.
+
+Here the first call finishes before the assignment to `z`. The first line stays vertical even after the second call produces a horizontal line.
+
+<Code code={snippet(recipes, 'imports') + '\n\n' + snippet(recipes, 'reuse')} lang="python" />
+
+### Sharing data with a producer
+
+`engine.contours(z, levels, copy_inputs=True)` isolates the computation from later writes. Copying a 2048 × 1024 field of `float64` samples uses another 16 MiB, regardless of the worker count.
+
+The copy itself can race with a writer. If a producer needs to start the next frame while contours are being computed, take both snapshots under the same lock the producer uses. Release the lock before calling `contours` and let it borrow the snapshots.
+
+```python
+with producer_lock:
+    frame = z.copy()
+    cuts = levels.copy()
+
+result = engine.contours(frame, cuts)
+```
+
+### Matching the native library
+
+Keep the Python code and its bundled native library together. If loading the library raises an `ImportError` about the native ABI, reinstall the complete wheel for your platform or rebuild it from the same checkout.
+
+## Output
+
+The package includes inline annotations and a `py.typed` marker. Use `Coordinates` for an `(n, 2)` NumPy array of `float64` points and `Offsets` for a one-dimensional array of `uint32` indices. These aliases describe the arrays returned by the engine. You can still pass lists as inputs.
+
+```python
+from bokeh_contour import Coordinates, Offsets, Output
+
+def line_data(result: Output) -> tuple[Coordinates, Offsets]:
+    return result.lines, result.paths
+```
+
+This named tuple owns seven NumPy arrays. They survive the next call and closing the engine. Adjacent offsets mark a half-open range. Equal offsets preserve an empty group.
+
+| Attribute | dtype and shape | Contents |
+| --- | --- | --- |
+| `lines` | `float64 (n, 2)` | Line points |
+| `paths` | `uint32 (p + 1,)` | Offsets into `lines` |
+| `levels` | `uint32 (l + 1,)` | Path offsets for each requested line level |
+| `fills` | `float64 (m, 2)` | Filled ring points |
+| `rings` | `uint32 (r + 1,)` | Offsets into `fills` |
+| `polygons` | `uint32 (q + 1,)` | Ring offsets for each polygon, exterior first |
+| `bands` | `uint32 (b + 1,)` | Polygon offsets for each band |
+
+For example, `out.lines[out.paths[0]:out.paths[1]]` selects the first path when one exists. See [Reading the geometry](../geometry/) for nested ranges and winding.
+
+## Limits
+
+```python
+Limits(max_vertices=2_000_000, max_edges=4_000_000, max_levels=65_536)
+```
+
+Pass this named tuple as `limits` to either constructor. Each value must fit an unsigned 32-bit integer. The threshold count and the combined output vertex count apply to the whole call. Each worker also enforces its own vertex limit before shared endpoints are removed. The intermediate edge limit applies per worker. Use one thread for a single edge budget.
+
+## ContourError
+
+`ContourError` is a `ValueError` with a negative `code` from the [error table](../abi/#errors). You can retry after a kernel error. Invalid Python arguments can also raise `TypeError` or `ValueError`. A caught Rust panic closes the engine. Create a new one before retrying.

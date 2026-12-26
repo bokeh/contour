@@ -1,0 +1,15 @@
+[package]
+name = "contour-ctypes"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+license = "BSD-3-Clause"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies.contour]
+package = "bokeh-contour"
+path = "../../rust"
+default-features = false

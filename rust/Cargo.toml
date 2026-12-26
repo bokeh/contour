@@ -1,0 +1,29 @@
+[package]
+name = "bokeh-contour"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Isolines and filled bands on structured grids and unstructured triangles"
+license = "BSD-3-Clause"
+repository = "https://github.com/bokeh/contour"
+homepage = "https://contour.bokeh.org/"
+documentation = "https://contour.bokeh.org/rust/"
+keywords = ["contour", "isoline", "isoband", "triangulation", "wasm"]
+categories = ["algorithms", "graphics", "science", "wasm"]
+publish = ["crates-io"]
+
+[features]
+default = ["wasm-abi"]
+wasm-abi = []
+
+[lib]
+name = "contour"
+crate-type = ["rlib", "cdylib"]
+
+[[bench]]
+name = "phase"
+harness = false
+
+[[bench]]
+name = "topology"
+harness = false

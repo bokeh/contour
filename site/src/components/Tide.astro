@@ -1,0 +1,31 @@
+---
+import IslandMap from './IslandMap.astro'
+import { islandMap } from '../../../typescript/examples/islands'
+const initial = islandMap(0)
+---
+<figure class="not-content" id="tide" data-markdown-link="Change the water level in the TypeScript demo">
+  <IslandMap map={initial} />
+  <figcaption>
+    <label for="water">Water level</label>
+    <input id="water" type="range" min="-8" max="20" value="0" />
+    <output for="water">0 m · {initial.count} paths</output>
+  </figcaption>
+</figure>
+<style>
+  figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .6rem }
+  input { flex: 1; min-width: 6rem; accent-color: var(--sl-color-text-accent) }
+  output { font-variant-numeric: tabular-nums; text-align: end; min-width: 8rem }
+  @media (max-width: 30rem) { input { order: 1; flex-basis: 100% } output { margin-left: auto } }
+</style>
+<script>
+  import { islandMap } from '../../../typescript/examples/islands'
+  const water = document.querySelector<HTMLInputElement>('#water')!
+  const output = document.querySelector<HTMLOutputElement>('#tide output')!
+  const paths = document.querySelectorAll('#tide svg path')
+  water.addEventListener('input', () => {
+    const {bandPaths, shoreline, count} = islandMap(water.valueAsNumber)
+    bandPaths.forEach((d, i) => paths.item(i).setAttribute('d', d))
+    paths.item(bandPaths.length).setAttribute('d', shoreline)
+    output.value = water.value + ' m · ' + count + (count === 1 ? ' path' : ' paths')
+  })
+</script>

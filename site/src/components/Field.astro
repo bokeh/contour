@@ -1,0 +1,21 @@
+---
+import Plot from './Plot.astro'
+interface Props {
+  title: string
+  link: string
+  scene?: string
+  alt?: string
+  wide?: boolean
+}
+
+const { scene, alt = '', title, link, wide = false } = Astro.props
+const href = import.meta.env.BASE_URL + link
+---
+<figure class="not-content">
+  <a href={href} data-html-only><slot name="plot">{scene && <Plot {scene} {alt} {wide} />}</slot></a>
+  <figcaption><a href={href}>{title}</a><slot /></figcaption>
+</figure>
+<style>
+  figcaption { font-size: .875rem; margin-top: .35rem }
+  a { color: var(--sl-color-text-accent) }
+</style>

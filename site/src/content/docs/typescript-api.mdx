@@ -1,0 +1,98 @@
+---
+title: TypeScript API
+description: Signatures, input shapes, output buffers and errors for the @bokeh/contour package.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import { signature } from '../../../typescript.mjs'
+import { source } from '../../../guide.mjs'
+
+`@bokeh/contour` exports `Engine` and `ContourError`, plus the types `Grid`, `Triangulation`, `Layers`, `Limits` and `Output`. See [Getting started with TypeScript](../typescript/) for installation and examples.
+
+Create an `Engine` with `Engine.grid()` or `Engine.triangulation()`. Both copy their inputs. [Reuse the engine](../recipes/reuse/) when only the field or thresholds change. Create a new engine to change the coordinates, connectivity or face mask.
+
+## Engine.grid()
+
+<Code lang="ts" wrap code={signature('Engine.grid', 'Grid')} />
+
+Creates a grid with `nx` columns and `ny` rows. Each dimension must be at least two. All coordinates must be finite.
+
+| Coordinate | Axis length | Full matrix length |
+| --- | --- | --- |
+| `x` | `nx`, one value per column | `nx * ny` |
+| `y` | `ny`, one value per row | `nx * ny` |
+
+`nx` defaults to `x.length` and `ny` to `y.length`. For a full `x` matrix, supply `nx` explicitly. For a full `y` matrix, supply `ny`. You can combine an axis and a matrix. Flatten matrices in row-major order, with the column index changing fastest.
+
+See [logarithmic spacing](../recipes/logarithmic/) and [curvilinear grids](../meshes/#marching-squares).
+
+## Engine.triangulation()
+
+<Code lang="ts" wrap code={signature('Engine.triangulation', 'Triangulation')} />
+
+Creates a mesh from [the supplied faces](../recipes/triangles/). The `x` and `y` arrays must have equal length and contain one finite coordinate pair per vertex.
+
+- `triangles` accepts triples of zero-based vertex indices, either as rows or in a flat buffer. For example, `[[0, 1, 3], [0, 3, 2]]` and `Uint32Array.of(0, 1, 3, 0, 3, 2)` describe the same two faces.
+- `mask` accepts one boolean or byte per face. A value of `true` or a nonzero byte excludes that face. Indices must be valid even for excluded faces.
+
+Active triangles must have nonzero area and must not overlap. Either winding order is valid.
+
+## engine.contours()
+
+<Code lang="ts" wrap code={signature('Engine.contours', 'Layers')} />
+
+Computes an independent [Output](#output) synchronously.
+
+- `z` contains one scalar per vertex, in row-major order for grids and vertex order for triangle meshes. A nonfinite value marks a [missing sample](../recipes/missing/). Changing which samples are missing rebuilds the topology.
+- `levels` contains strictly increasing thresholds. The first can be `-Infinity` and the last `Infinity`. A filled band excludes its lower bound and includes its upper bound.
+- `layers` selects the geometry to compute.
+
+| `layers` | Minimum thresholds | Result |
+| --- | ---: | --- |
+| `'lines'` | 1 | Isolines at each threshold |
+| `'fills'` | 2 | Filled bands between adjacent thresholds |
+| `'both'` (default) | 1 | Isolines and filled bands, or just isolines with one threshold |
+
+## engine.setLimits()
+
+<Code lang="ts" wrap code={signature('Engine.setLimits', 'Limits')} />
+
+Replaces the limits for subsequent calls on this engine. Each call to `contours()` starts with the full allowance. Values must be unsigned 32-bit integers. Zero permits none.
+
+| Option | Default | What counts |
+| --- | ---: | --- |
+| `maxVertices` | 2,000,000 | Line and ring vertices, including repeated closing points |
+| `maxEdges` | 4,000,000 | Candidate contour segments and each nonempty domain boundary edge per band |
+| `maxLevels` | 65,536 | Thresholds, including those with no contours |
+
+`engine.setLimits({ maxLevels: 100 })` sets the threshold limit to 100 and restores both other defaults. `engine.setLimits()` restores all three.
+
+## Output
+
+<Code lang="ts" wrap code={signature('Output')} />
+
+Each result owns its arrays. You can keep, modify or transfer them across calls. The coordinate buffers `lines` and `fills` store alternating x and y values.
+
+| Offsets | Each consecutive pair selects |
+| --- | --- |
+| `levels` | Paths at one threshold |
+| `paths` | Points in `lines` for one path |
+| `bands` | Polygons in one interval |
+| `polygons` | Rings of one polygon, exterior first and holes after it |
+| `rings` | Points in `fills` for one closed ring |
+
+Offsets include the start and exclude the end. Equal offsets mark an empty span. For an omitted layer, the coordinate array is empty and each offset array contains a single zero.
+
+Point offsets count pairs. To read path `p`, use `lines.subarray(2 * paths[p], 2 * paths[p + 1])`. See [Reading the geometry](../geometry/) and [Read polygon holes](../recipes/holes/).
+
+## ContourError
+
+<Code lang="ts" wrap code={signature('ContourError')} />
+
+`code` identifies the failure in the [WebAssembly error table](../abi/#errors). For example, `-8` indicates invalid dimensions or a buffer length mismatch. The codes `-9`, `-10` and `-11` identify the vertex, edge and threshold limits respectively.
+
+Some checks run during extraction. For example, a grid with a nonfinite coordinate raises `ContourError` when you call `contours()`. After a `ContourError` you can correct the input or adjust the limits and retry on the same engine.
+
+Invalid JavaScript inputs can also raise `TypeError` or `RangeError`. Calling `contours()` again on the same engine before it returns raises `Error`. If WebAssembly traps, for example during allocation, discard the engine and create a new one.
+
+<a href={source + 'typescript/src/index.ts'}>TypeScript source on GitHub</a>

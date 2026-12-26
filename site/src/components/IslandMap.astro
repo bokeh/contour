@@ -1,0 +1,21 @@
+---
+import { islandMap } from '../../../typescript/examples/islands'
+interface Props {
+  map?: ReturnType<typeof islandMap>
+}
+
+const colors = [
+  '#123d61', '#175e80', '#237f98', '#37a5b0', '#77cfc5', '#b6ead5',
+  '#ffedb3', '#efda8d', '#baca83', '#75ad79', '#408875', '#225f60',
+]
+const { bandPaths, shoreline } = Astro.props.map ?? islandMap(0)
+---
+<svg viewBox="0 0 180 80" role="img" aria-label="Elevation bands around a chain of islands, with the shoreline outlined in dark blue">
+  <g transform="translate(0 80) scale(1 -1)" stroke-linejoin="round">
+    {bandPaths.map((d, i) => <path d={d} fill={colors[i]} stroke={colors[i]} stroke-width=".2" />)}
+    <path d={shoreline} stroke="#102f45" stroke-width=".48" fill="none" />
+  </g>
+</svg>
+<style>
+  svg { display: block; width: 100%; border-radius: .25rem }
+</style>

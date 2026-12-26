@@ -1,0 +1,31 @@
+---
+title: Use logarithmic spacing
+description: Trace lines on a grid whose rows and columns are spaced a decade apart.
+---
+
+import Recipe from '../../../components/Recipe.astro'
+
+Suppose you sample at 1, 10 and 100 along both axes. Each row has the same values, 0, 1 and 2. Where will the contours for 0.5 and 1.5 fall?
+
+<svg viewBox="0 0 440 192" role="img" aria-label="The nine sample points form a narrow column of cells on the left and a wide column on the right. A vertical contour bisects each column" fill="currentColor" font-size="14" text-anchor="middle">
+  <path d="M22 32H418 M22 152H418 M22 164H418 M22 32V164 M58 32V164 M418 32V164" stroke="currentColor" opacity=".5" />
+  {[32, 152, 164].map(y => [22, 58, 418].map(x => <circle cx={x} cy={y} r="3" />))}
+  <g fill="var(--sl-color-text-accent)">
+    <path d="M40 32V164 M238 32V164" stroke="var(--sl-color-text-accent)" stroke-width="3" />
+    <text x="40" y="20">x = 5.5</text>
+    <text x="238" y="20">x = 55</text>
+  </g>
+  <text x="22" y="185">1</text>
+  <text x="58" y="185">10</text>
+  <text x="418" y="185">100</text>
+</svg>
+
+Pass the sample coordinates directly to the grid.
+
+<Recipe name="logarithmic" />
+
+The first line crosses halfway between 1 and 10 at **x = 5.5**. The next crosses halfway between 10 and 100 at **x = 55**.
+
+The samples are spaced logarithmically, but the engine interpolates linearly along each edge. If you want halfway to mean halfway on a log scale, pass the logarithms of the coordinates and transform the output back.
+
+One vector per axis works because each column has a single x coordinate and each row has a single y coordinate. For a grid that bends around a cylinder, see [Grids and triangles](../../meshes/#marching-squares).

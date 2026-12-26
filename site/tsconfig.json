@@ -1,0 +1,8 @@
+{
+  "extends": ["astro/tsconfigs/strict", "../typescript/tsconfig.strict.json"],
+  "compilerOptions": {
+    "paths": { "@bokeh/contour": ["../typescript/dist/index.d.ts"] }
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "public"]
+}

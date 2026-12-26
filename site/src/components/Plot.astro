@@ -1,0 +1,19 @@
+---
+interface Props {
+  scene: string
+  alt?: string
+  loading?: 'eager' | 'lazy'
+  wide?: boolean
+}
+
+const { scene, alt = '', loading = 'eager', wide = false } = Astro.props
+const base = import.meta.env.BASE_URL
+---
+<div class:list={['plot', { wide }]}><img src={base + 'screenshots/' + scene + '.webp'} alt={alt} loading={loading} width="1940" height="1690" /></div>
+<style>
+  /* Frame the plot from the desktop screenshot. Keep the full image on the gallery link. */
+  .plot { aspect-ratio: 1.65; overflow: hidden; border-radius: .25rem }
+  img { width: 118%; max-width: none; height: auto; transform: translate(-7.6%,-25%) }
+  .wide { aspect-ratio: 2.4 }
+  .wide img { transform: translate(-7.6%,-34%) }
+</style>

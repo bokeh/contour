@@ -1,0 +1,65 @@
+---
+title: Getting started with Python
+description: Trace waves on a grid, read paths as NumPy arrays and supply a triangle mesh.
+sidebar:
+  label: Python
+---
+
+import { Code } from '@astrojs/starlight/components'
+import waves from '../../../../python/examples/waves.py?raw'
+import recipes from '../../../../python/examples/recipes.py?raw'
+import { exampleSource, snippet } from '../../snippet'
+
+Use `bokeh_contour` to trace lines and filled bands from NumPy arrays. The package calls the Rust library through Python’s `ctypes` module. It returns coordinates you can pass to a plotting library.
+
+## Install
+
+Use Python 3.11 or newer in a virtual environment.
+
+```sh
+python -m pip install bokeh-contour
+```
+
+The installer brings in NumPy 2 or newer. [PyPI](https://pypi.org/project/bokeh-contour/) provides wheels for macOS, Windows and Linux on x86-64 and ARM64. The wheels include the native library. If pip builds from source, install Rust and a platform linker first.
+
+## Pyodide
+
+For Pyodide 314 with Python 3.14, load NumPy and micropip with `await pyodide.loadPackage(["numpy", "micropip"])` in JavaScript. Then run this Python code with top-level await.
+
+```python
+import micropip
+
+await micropip.install("bokeh-contour")
+```
+
+The wheel includes the Rust library compiled for [Pyodide's WebAssembly platform](https://pyodide.org/en/stable/development/abi/314.html). Use the same `Engine` API below with the default `threads=1`. For large fields, run Pyodide in a Web Worker to keep the page responsive.
+
+## Trace waves on a grid
+
+Give each column an x coordinate and each row a y coordinate. The expression `y[:, None]` makes a column, so NumPy combines it with `x` to produce a field with 384 rows and 512 columns.
+
+<Code code={snippet(waves, 'field')} lang="python" />
+
+The first call returns lines at nine thresholds and fills between them. The second call reverses the sign of the field and asks for lines alone. Both results are still available after the `with` block.
+
+## Read the zero contour
+
+Zero is the fifth threshold. Its paths run from `result.levels[4]` up to, but excluding, `result.levels[5]`. Each path selects rows of `result.lines`.
+
+<Code code={snippet(waves, 'paths')} lang="python" />
+
+Run `python python/examples/waves.py` to print the number of points in each path. See the <a href={exampleSource('waves.py')}>complete grid example on GitHub</a>.
+
+## Supply a triangle mesh
+
+For unstructured samples, give each vertex an x, y and sample value. Each row of `faces` holds the three vertex indices of a triangle. These two triangles share the edge between vertices 0 and 3.
+
+<Code code={snippet(recipes, 'imports') + '\n\n' + snippet(recipes, 'triangles')} lang="python" />
+
+The two lines have three points each. The filled band has one closed ring. [Reading the geometry](../geometry/) explains how to use the offsets to draw multiple paths, polygons and holes.
+
+## Use more than one thread
+
+On native Python, try `Engine.grid(x, y, threads=2)` for a large field with several levels. Workers split the thresholds or bands, so a single line level only uses one worker. They share the mesh and read one sample array. Leave the inputs unchanged until `contours` returns. See [Safe usage](../python-api/#safe-usage) for an example of updating samples in place.
+
+See the [Python API](../python-api/) for array layouts, missing data, limits and error handling.

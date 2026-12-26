@@ -1,0 +1,68 @@
+:root {
+  --contour-header-height: 4rem;
+  --desktop-sidebar-width: 256px;
+  --font-family: var(--contour-font);
+  --font-family-code: var(--contour-mono);
+}
+:root[data-theme] {
+  --main-background-color: var(--contour-bg);
+  --main-color: var(--contour-text);
+  --sidebar-background-color: var(--contour-panel);
+  --sidebar-border-color: var(--contour-border);
+  --headings-border-bottom-color: var(--contour-border);
+  --code-block-background-color: var(--contour-panel);
+  --link-color: var(--contour-accent-high);
+  --sidebar-link-color: var(--contour-accent-high);
+  --sidebar-current-link-background-color: var(--contour-accent-low);
+  --sidebar-background-color-hover: var(--contour-accent-low);
+  --type-link-color: var(--contour-accent-high);
+  --function-link-color: var(--contour-accent-high);
+  --mod-link-color: var(--contour-accent-high);
+  --search-input-focused-border-color: var(--contour-accent-high);
+}
+body.rustdoc { padding-top: var(--contour-header-height) }
+h1, h2, h3, h4, h5, h6, .sidebar, rustdoc-topbar, .search-input, rustdoc-toolbar,
+.rustdoc-breadcrumbs, .search-switcher, .sub-heading, .out-of-band {
+  font-family: var(--contour-font);
+}
+h1, h2, h3, h4 { color: var(--contour-heading); font-weight: 600 }
+.docblock { line-height: 1.75 }
+.rustdoc .sidebar { top: var(--contour-header-height); height: calc(100vh - var(--contour-header-height)) }
+.sidebar-resizer { top: var(--contour-header-height); height: calc(100vh - var(--contour-header-height)) }
+html { scroll-padding-top: calc(var(--contour-header-height) + 1rem) }
+.contour-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 200;
+  height: var(--contour-header-height);
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0 1.5rem;
+  border-bottom: 1px solid var(--contour-border);
+  background: var(--contour-panel);
+  font-family: var(--contour-font);
+}
+.contour-header .contour-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--contour-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.contour-header nav { display: flex; gap: 1.5rem; align-items: center }
+.contour-header a:hover { text-decoration: underline }
+.contour-theme { margin-left: auto; font-size: .875rem; white-space: nowrap }
+.contour-theme select { color: var(--contour-text); background: var(--contour-panel); border: 1px solid var(--contour-border); padding: .3rem; border-radius: .25rem }
+.skip-main-content:focus { position: fixed; top: 0; z-index: 300 }
+@media (max-width: 700px) {
+  :root { --contour-header-height: 6rem }
+  .contour-header { flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 1rem }
+  .contour-header .contour-title { font-size: 1.125rem }
+  .contour-header nav { order: 3; width: 100%; gap: 1rem; font-size: .875rem }
+  .rustdoc rustdoc-topbar { top: var(--contour-header-height) }
+  .rustdoc .sidebar { top: calc(var(--contour-header-height) + var(--topbar-height)); height: calc(100vh - var(--contour-header-height) - var(--topbar-height)) }
+  html { scroll-padding-top: calc(var(--contour-header-height) + var(--topbar-height) + 1rem) }
+}

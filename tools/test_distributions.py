@@ -1,0 +1,149 @@
+"""Check the release plan without contacting a registry or uploading files."""
+
+import base64
+import hashlib
+from urllib.error import HTTPError
+
+import distributions as release
+import pytest
+
+VERSION = "1.2.3"
+CRATE = f"bokeh-contour-{VERSION}.crate"
+NPM = f"bokeh-contour-{VERSION}.tgz"
+SOURCE = f"bokeh_contour-{VERSION}.tar.gz"
+WHEELS = tuple(
+    f"bokeh_contour-{VERSION}-py3-none-{platform}.whl"
+    for platform in sorted(release.PLATFORMS)
+)
+PYTHON_FILES = (SOURCE, *WHEELS)
+ARCHIVES = (CRATE, NPM, *PYTHON_FILES)
+
+
+@pytest.fixture
+def dist(tmp_path):
+    for name in ARCHIVES:
+        (tmp_path / name).write_bytes(name.encode())
+    (tmp_path / "SHA256SUMS").write_bytes(release.checksums(tmp_path))
+    return tmp_path
+
+
+@pytest.fixture
+def plan(dist, monkeypatch):
+    digest = hashlib.sha256((dist / "SHA256SUMS").read_bytes()).hexdigest()
+
+    def pending(*, rust=None, npm=None, pypi=None):
+        responses = {
+            f"https://crates.io/api/v1/crates/bokeh-contour/{VERSION}": rust,
+            f"https://registry.npmjs.org/@bokeh%2fcontour/{VERSION}": npm,
+            f"https://pypi.org/pypi/bokeh-contour/{VERSION}/json": pypi,
+        }
+        monkeypatch.setattr(release, "lookup", responses.__getitem__)
+        return release.pending(dist, VERSION, digest)
+
+    return pending
+
+
+def pypi_file(name, digest):
+    return {"filename": name, "digests": {"sha256": digest}}
+
+
+def test_new_release(dist, plan):
+    assert len(ARCHIVES) == 12
+    assert plan() == sorted(dist / name for name in ARCHIVES)
+
+
+@pytest.mark.parametrize("uploaded", range(len(PYTHON_FILES) + 1))
+def test_partial_release(dist, plan, uploaded):
+    checksum = hashlib.sha256((dist / CRATE).read_bytes()).hexdigest()
+    rust = {"version": {"checksum": checksum}}
+    sri = base64.b64encode(hashlib.sha512((dist / NPM).read_bytes()).digest()).decode()
+    npm = {"dist": {"integrity": "sha512-" + sri}}
+    urls = tuple(
+        pypi_file(name, hashlib.sha256((dist / name).read_bytes()).hexdigest())
+        for name in PYTHON_FILES[:uploaded]
+    )
+    assert plan(rust=rust, npm=npm, pypi={"urls": urls}) == sorted(
+        dist / name for name in PYTHON_FILES[uploaded:]
+    )
+
+
+@pytest.mark.parametrize(
+    "state",
+    (
+        pytest.param({"rust": {"version": {"checksum": "changed"}}}, id="crates.io"),
+        pytest.param({"npm": {"dist": {"integrity": "changed"}}}, id="npm"),
+        pytest.param({"pypi": {"urls": (pypi_file(WHEELS[0], "changed"),)}}, id="pypi"),
+    ),
+)
+def test_published_conflict(plan, state):
+    with pytest.raises(ValueError, match="Published bytes"):
+        plan(**state)
+
+
+@pytest.mark.parametrize("rewrite_manifest", (False, True))
+def test_changed_archive(dist, plan, rewrite_manifest):
+    (dist / NPM).write_bytes(b"replacement")
+    if rewrite_manifest:
+        (dist / "SHA256SUMS").write_bytes(release.checksums(dist))
+    with pytest.raises(ValueError, match="changed after verification"):
+        plan()
+
+
+def test_unexpected_file(dist, plan):
+    (dist / "other.whl").touch()
+    with pytest.raises(ValueError, match="Unexpected"):
+        plan()
+
+
+@pytest.mark.parametrize("name", (WHEELS[0], CRATE))
+def test_missing_file(dist, plan, name):
+    (dist / name).unlink()
+    with pytest.raises(ValueError, match=r"(?i)missing"):
+        plan()
+
+
+def test_tag_mismatch(monkeypatch):
+    monkeypatch.setenv("GITHUB_REF_TYPE", "tag")
+    monkeypatch.setenv("GITHUB_REF_NAME", "v999.0.0")
+    with pytest.raises(ValueError, match="Tag version mismatch"):
+        release.release_version()
+
+
+@pytest.mark.parametrize("code", (404, 403, 503))
+def test_only_not_found_means_absent(monkeypatch, code):
+    url = "https://example.invalid/"
+
+    def fail(request, timeout):
+        raise HTTPError(request.full_url, code, "test", {}, None)
+
+    monkeypatch.setattr(release, "urlopen", fail)
+    if code == 404:
+        assert release.lookup(url) is None
+    else:
+        with pytest.raises(HTTPError) as exc:
+            release.lookup(url)
+        assert exc.value.code == code
+
+
+def test_notes_for_rehearsal_and_stable_tag(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "releases" / f"{VERSION}.md"
+    path.parent.mkdir()
+    with pytest.raises(ValueError, match="Missing release notes"):
+        release.check_notes(VERSION, publishing=False)
+    path.write_text(f"# Bokeh Contour {VERSION}\n\nUnreleased\n\nNew features.")
+    release.check_notes(VERSION, publishing=False)
+    with pytest.raises(ValueError, match="release date"):
+        release.check_notes(VERSION, publishing=True)
+    path.write_text(f"# Bokeh Contour {VERSION}\n\n2026-02-28\n\nNew features.")
+    release.check_notes(VERSION, publishing=True)
+
+
+@pytest.mark.parametrize("header", ("0.0.0\n\n2026-01-01", f"{VERSION}\n\n2026-02-30"))
+def test_invalid_notes(tmp_path, monkeypatch, header):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "releases" / f"{VERSION}.md"
+    path.parent.mkdir()
+    path.write_text(f"# Bokeh Contour {header}\n\nNew features.")
+    with pytest.raises(ValueError):
+        release.check_notes(VERSION, publishing=False)

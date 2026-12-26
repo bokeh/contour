@@ -1,0 +1,359 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      packages:
+        type: boolean
+        default: false
+    outputs:
+      artifact-id:
+        description: ID of the checked WebAssembly ZIP
+        value: ${{ jobs.packaging.outputs.artifact-id }}
+      artifact-digest:
+        description: SHA-256 digest of the checked WebAssembly ZIP
+        value: ${{ jobs.packaging.outputs.artifact-digest }}
+      docs-id:
+        description: ID of the checked documentation ZIP
+        value: ${{ jobs.documentation.outputs.id }}
+      docs-digest:
+        description: SHA-256 digest of the checked documentation ZIP
+        value: ${{ jobs.documentation.outputs.digest }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build:
+    name: Build Wasm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --release --target wasm32-unknown-unknown
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-wasm-${{ github.sha }}
+          path: target/wasm32-unknown-unknown/release/contour.wasm
+          if-no-files-found: error
+          retention-days: 1
+
+  rust:
+    name: Rust (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: Linux, os: ubuntu-24.04, coverage: true}
+          - {label: macOS, os: macos-latest}
+          - {label: Windows, os: windows-latest}
+          - {label: '1.88', os: ubuntu-24.04, msrv: true}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: ${{ !matrix.msrv }}
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          cargo +stable test --locked -p bokeh-contour -p contour-ctypes
+      - name: Test the packaged library on its minimum Rust version
+        if: matrix.msrv
+        run: |
+          cargo package --locked -p bokeh-contour
+          rustup toolchain install 1.88.0 --profile minimal --no-self-update
+          cargo +1.88.0 test --locked --manifest-path target/package/bokeh-contour-*/Cargo.toml
+          cargo +1.88.0 test --locked --no-default-features --manifest-path target/package/bokeh-contour-*/Cargo.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.packages && matrix.msrv
+        with:
+          name: rust-crate
+          path: target/package/bokeh-contour-*.crate
+          if-no-files-found: error
+          retention-days: 14
+      - name: Measure Rust kernel coverage
+        if: matrix.coverage
+        run: |
+          rustup component add llvm-tools-preview
+          sh tools/coverage.sh
+      - name: Upload Rust coverage reports
+        if: matrix.coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust-${{ github.sha }}
+          path: |
+            target/coverage/index.html
+            target/coverage/lcov.info
+            target/coverage/summary.txt
+            target/coverage/LICENSE.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  python:
+    name: Python (${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15', '3.15t']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &install-uv
+        name: Install uv
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install uv==0.13.4
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Test the installed Python wheel and native ABI
+        run: sh tools/test-python.sh '${{ matrix.python }}'
+
+  typing:
+    name: Python types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHON: target/typing/env/bin/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *install-uv
+      - name: Install wheel and checkers
+        id: setup
+        run: |
+          sh tools/install-wheel.sh 3.14 target/typing
+          sh tools/typecheck.sh "$PYTHON" setup
+      - name: mypy
+        run: sh tools/typecheck.sh "$PYTHON" mypy
+      - name: Pyright
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: sh tools/typecheck.sh "$PYTHON" pyright
+      - name: ty
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: sh tools/typecheck.sh "$PYTHON" ty
+
+  typescript:
+    name: TS (Node ${{ matrix.node }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {node: 22, script: test}
+          - {node: 24, script: coverage}
+          - {node: 26, script: test}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-wasm-${{ github.sha }}
+          path: target/built
+      - working-directory: typescript
+        env:
+          CONTOUR_DIST_DIR: ${{ inputs.packages && matrix.node == 24 && runner.temp || '' }}
+        run: |
+          npm ci --ignore-scripts
+          npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.packages && matrix.node == 24
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/bokeh-contour-*.tgz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload TypeScript coverage report and source
+        if: matrix.script == 'coverage'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-typescript-${{ github.sha }}
+          path: target/coverage/typescript/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify the rebuilt module matches the shared build
+        run: cmp target/wasm32-unknown-unknown/release/contour.wasm target/built/contour.wasm
+
+  wasm:
+    name: Wasm tests
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ github.job }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-wasm-${{ github.sha }}
+          path: target/built
+      - run: sh tools/test.sh --no-desktop
+      - name: Verify the rebuilt module matches the shared build
+        run: cmp target/wasm32-unknown-unknown/release/contour.wasm target/built/contour.wasm
+      - *install-uv
+      - name: Compare the native Python wheel with WebAssembly
+        run: sh tools/test-python.sh 3.14 --parity
+
+  desktop:
+    name: Contour Lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ github.job }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --locked --release --all-features -p contour-demo
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: rustup component add rustfmt clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci --ignore-scripts
+        working-directory: typescript
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Lint and check generated error tables
+        run: sh tools/lint.sh
+      - name: Check file hygiene and Python formatting and lint
+        env:
+          SKIP: rustfmt
+        run: pipx run --spec pre-commit==4.7.0 pre-commit run --all-files --hook-stage pre-commit
+      - name: Test the release checks
+        run: pipx run --spec pre-commit==4.7.0 pre-commit run release-checks --hook-stage pre-push --all-files --verbose
+
+  documentation:
+    name: Docs
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      id: ${{ steps.docs.outputs.artifact-id }}
+      digest: ${{ steps.docs.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          # A restored target/interactive can lack the CACHEDIR.TAG required by cargo clean --doc.
+          cache-targets: false
+          cache-directories: |
+            target/release
+            target/mesher
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-wasm-${{ github.sha }}
+          path: target/tested
+      - name: Build the guide and check the embedded module
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - run: cmp site/dist/api/contour/contour.wasm target/tested/contour.wasm
+      - name: Upload the checked documentation
+        id: docs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-${{ github.sha }}
+          path: site/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  packaging:
+    name: Wasm bundle
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.bundle.outputs.artifact-id }}
+      artifact-digest: ${{ steps.bundle.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-wasm-${{ github.sha }}
+          path: target/wasm32-unknown-unknown/release
+      - name: Stage the shared module and verify the bundle
+        run: |
+          node tools/bundle.mjs
+          cd target/bundle
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: bundle
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        with:
+          name: contour-wasm-${{ github.sha }}
+          path: |
+            target/bundle/contour.wasm
+            target/bundle/contour.wasm.json
+            target/bundle/ABI.md
+            target/bundle/LICENSE.txt
+            target/bundle/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

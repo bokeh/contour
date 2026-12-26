@@ -1,0 +1,18 @@
+---
+title: Handle missing samples
+description: Leave missing parts of a field out of the contours.
+---
+
+import Recipe from '../../../components/Recipe.astro'
+
+Pass a nonfinite sample where the field is missing. In a grid cell with one missing corner, the three finite corners form a triangle. The missing upper-right sample clips the vertical contour at the triangle's diagonal edge.
+
+<Recipe name="missing" />
+
+The line runs from `(0.5, 0.5)` to `(0.5, 0)`. With all four finite samples from the [Quickstart](../../quickstart/#trace-one-line), it would extend to `(0.5, 1)`.
+
+On an explicit triangle mesh, any nonfinite sample removes every triangle that touches that vertex. To exclude just one face, use the face mask supplied to the triangle constructor. A nonzero mask byte excludes its corresponding face.
+
+For concave grid cells, use an explicit triangulation when missing data could produce overlapping corner triangles. [Grids and triangles](../../meshes/) explains the constraints.
+
+Run `cargo run --locked --example recipes` for the complete Rust program. The [Quickstart](../../quickstart/#run-the-complete-examples) covers local package setup.

@@ -1,0 +1,10 @@
+:root {
+  --sl-color-accent-low: var(--contour-accent-low);
+  --sl-color-accent: var(--contour-accent);
+  --sl-color-accent-high: var(--contour-accent-high);
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 16rem;
+}
+.site-title { color: var(--sl-color-white); gap: .55rem }
+.site-title img { height: 1.9rem }
+main:has(.demo-page) { --sl-content-width: 64rem }

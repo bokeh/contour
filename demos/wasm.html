@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bokeh Contour · Browser demo</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f7f6f0; color: #142e37; font: 15px/1.4 system-ui, sans-serif; accent-color: #116c65 }
+main { max-width: 1150px; margin: auto; padding: 16px }
+header, nav, footer, .row, .scale { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+header { border-bottom: 1px solid #ced6d1; padding-bottom: 10px; margin-bottom: 14px }
+h1 { font: 600 28px/1.2 Georgia, serif; letter-spacing: -.04em; margin: 0 }
+.embedded h1 { display: none }
+.embedded header { justify-content: center }
+small { font-size: 11px; font-weight: 700; color: #13645e; text-transform: uppercase; letter-spacing: .13em }
+nav { padding: 4px; background: #e5eae4; border-radius: 10px; gap: 2px }
+button { border: none; cursor: pointer; font: 600 14px system-ui; color: #2a5051; padding: 9px 14px; border-radius: 7px; background: transparent }
+button:hover { background: #dbe3dd }
+button[aria-pressed=true], #play { background: #125e5b; color: white }
+section { display: grid; grid-template-columns: 1fr 220px; gap: 26px }
+figure { margin: 0; min-width: 0 }
+canvas {
+  width: 100%; display: block; border-radius: 6px; touch-action: none; cursor: crosshair;
+  /* A full-canvas gradient is expensive to repaint in Safari. Two stripes tile seamlessly. */
+  background: repeating-linear-gradient(to bottom right, #f0f0ed 0 40%, #b4b6b3 40% 50%) 0 0 / 6px 10px;
+}
+canvas:active { cursor: grabbing }
+.scale { margin: 12px 0 4px; gap: 1px; border-radius: 3px; overflow: hidden }
+.scale span { flex: 1; height: 10px }
+#ticks { position: relative; height: 19px }
+#ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+#ticks span:first-child { transform: none }
+#ticks span:last-child { transform: translateX(-100%) }
+#ticks, footer, output { font-size: 13px; font-variant-numeric: tabular-nums; color: #4a6061 }
+h2 { margin: 6px 0 0; font: 600 23px/1.2 Georgia, serif; letter-spacing: -.03em }
+p { margin: 8px 0 20px; color: #4a6061 }
+input[type=range] { width: 100%; margin: 12px 0 15px }
+input[type=checkbox] { width: 16px; height: 16px; vertical-align: middle; margin: 0 6px 2px 0 }
+label, input { cursor: pointer }
+#reset { border: 1px solid #baccc4 }
+.actions { justify-content: flex-start; margin-top: 20px }
+footer { border-top: 1px solid #ced6d1; margin-top: 18px; padding-top: 12px; flex-wrap: wrap }
+a { color: #125e5b }
+[hidden] { display: none }
+@media (max-width: 700px) {
+  header { flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 8px }
+  h1 { font-size: 22px }
+  section { display: flex; flex-direction: column; gap: 12px }
+  h2 { display: none }
+  p { margin: 0 0 8px }
+  aside > .row { display: inline-flex; margin-right: 10px; gap: 12px }
+  .actions { margin-top: 0 }
+  input[type=range] { margin: 4px 0 }
+  button { padding: 7px 10px }
+}
+@media (min-width: 701px) {
+  body:not(.embedded) main { max-width: clamp(701px, 143vh - 35px, 1150px) }
+}
+</style>
+<main>
+  <header>
+    <h1>Browser demo</h1>
+    <nav aria-label="Field">
+      <button id="plate" aria-pressed="true">Thermal plate</button>
+      <button id="waves" aria-pressed="false">Wave interference</button>
+    </nav>
+  </header>
+  <section>
+    <figure>
+      <canvas width="1200" height="840" tabindex="0" aria-label="Temperature field. Click or use arrow keys to move the heat source."></canvas>
+      <figcaption>
+        <div class="scale"></div>
+        <div id="ticks"></div>
+      </figcaption>
+    </figure>
+    <aside>
+      <small id="method"></small>
+      <h2 id="title"></h2>
+      <p id="hint"></p>
+      <div class="row"><label for="parameter" id="label"></label><output for="parameter"></output></div>
+      <input type="range" id="parameter" min="0" max="100" value="100">
+      <div class="row">
+        <label><input type="checkbox" id="lines" checked>Lines</label>
+        <label><input type="checkbox" id="mesh" checked>Mesh</label>
+      </div>
+      <div class="row actions">
+        <button id="play" hidden>Play</button>
+        <button id="reset">Reset</button>
+      </div>
+    </aside>
+  </section>
+  <footer><span id="count">Build the standalone page with sh tools/docs.sh</span>
+    <a target="_blank" rel="noopener" href="wasm.html" hidden>Open full size ↗</a>
+    <span id="time"></span>
+  </footer>
+</main>
+<script type="module">
+const $ = selector => document.querySelector(selector)
+const canvas = $("canvas")
+const ctx = canvas.getContext("2d")
+const slider = $("#parameter")
+const mesh = $("#mesh")
+const lines = $("#lines")
+const play = $("#play")
+document.body.classList.toggle("embedded", window !== window.top)
+$("a").hidden = window === window.top
+if (!$("#samples")) throw Error("Build the demo with sh tools/docs.sh")
+const samples = JSON.parse($("#samples").textContent)
+async function loadModule(id) {
+    const bytes = Uint8Array.from(atob($(id).textContent), c => c.charCodeAt(0))
+    return (await WebAssembly.instantiate(bytes)).instance.exports
+}
+const {memory, abi_version, setup, levels, run} = await loadModule("#kernel")
+const mesher = await loadModule("#mesher")
+if (abi_version() !== 1) throw Error("Expected contour ABI v1")
+
+function checked(address) {
+    if (address <= 0) throw Error("Contour kernel error " + address)
+    return address
+}
+
+let plate, field, x, y, source, zAddress, meshPath, animation, redraw, meshDirty
+const axis = (size, step) => Array.from({length: size}, (_, i) => step*(i - (size - 1)/2))
+
+function configureMesh(faces) {
+    const n = plate ? x.length : x.length*y.length
+    const descriptor = checked(setup(n, plate ? 0 : x.length, faces.length/3, x.length, y.length))
+    const [xp, yp, zp, tp] = new Uint32Array(memory.buffer, descriptor, 5)
+    new Float64Array(memory.buffer, xp, x.length).set(x)
+    new Float64Array(memory.buffer, yp, y.length).set(y)
+    if (plate) new Uint32Array(memory.buffer, tp, faces.length).set(faces)
+    zAddress = zp
+    const lp = checked(levels(field.levels.length))
+    new Float64Array(memory.buffer, lp, field.levels.length).set(field.levels)
+    // A single path avoids thousands of individual Canvas API calls per mesh.
+    meshPath = plate ? new Path2D(Array.from({length: faces.length/3}, (_, i) => {
+        const [a, b, c] = faces.subarray(3*i, 3*i+3)
+        return `M${x[a]},${y[a]}L${x[b]},${y[b]}L${x[c]},${y[c]}Z`
+    }).join('')) : new Path2D()
+    if (!plate) {
+        for (const u of x) { meshPath.moveTo(u, -35); meshPath.lineTo(u, 35) }
+        for (const v of y) { meshPath.moveTo(-50, v); meshPath.lineTo(50, v) }
+    }
+}
+
+function select(isPlate) {
+    pause()
+    plate = isPlate
+    field = plate ? samples.plate : samples.waves
+    source = [...samples.plate.source]
+    meshDirty = plate
+    if (!plate) {
+        x = axis(201, 0.5)
+        y = axis(141, 0.5)
+        configureMesh(new Uint32Array())
+        $("#count").textContent = x.length + " × " + y.length + " grid"
+    }
+
+    $("#plate").setAttribute("aria-pressed", plate)
+    $("#waves").setAttribute("aria-pressed", !plate)
+    $("footer a").href = "wasm.html?scene=" + (plate ? "plate" : "waves")
+    $("#method").textContent = plate ? "Marching triangles" : "Marching squares"
+    $("#title").textContent = plate ? "Thermal plate" : "Wave interference"
+    $("#hint").textContent = plate ? "Drag the heat source. Fine triangles follow it while the bore stays fixed." : "Play the waves or scrub through one cycle. The bold lines trace zero displacement."
+    canvas.ariaLabel = plate ? "Temperature field. Click or use arrow keys to move the heat source." : "Displacement from two wave sources."
+    canvas.style.cursor = plate ? "crosshair" : "default"
+    $("#label").textContent = plate ? "Heat input" : "Phase"
+    slider.value = plate ? 100 : 0
+    play.hidden = plate
+    mesh.checked = plate
+    $(".scale").replaceChildren(...field.colors.map(color => {
+        const swatch = document.createElement("span")
+        swatch.style.background = color
+        return swatch
+    }))
+    const ticks = $("#ticks")
+    ticks.replaceChildren()
+    const tickIndices = plate ? [0, 2, 4, 6, 8] : [0, 2, 5, 8, 10]
+    for (const i of tickIndices) {
+        const tick = document.createElement("span")
+        tick.style.left = 100*i/field.colors.length + "%"
+        tick.textContent = field.levels[i] + (plate && (i === 0 || i === field.colors.length) ? " °C" : "")
+        ticks.append(tick)
+    }
+    draw()
+}
+
+function rebuildPlate() {
+    const ptr = mesher.remesh(...source)
+    if (ptr === 0) throw Error("Invalid plate source")
+    // The mesher can grow its own memory. Copy into the separate contour instance.
+    const d = new Uint32Array(mesher.memory.buffer, ptr, 6)
+    x = new Float64Array(mesher.memory.buffer, d[0], d[1])
+    y = new Float64Array(mesher.memory.buffer, d[2], d[3])
+    const faces = new Uint32Array(mesher.memory.buffer, d[4], 3*d[5])
+    configureMesh(faces)
+    $("#count").textContent = d[5].toLocaleString() + " triangles"
+    meshDirty = false
+}
+
+// The field is synthetic. Heat input changes only its samples.
+function sample() {
+    const t = slider.valueAsNumber / 100
+    $("output").textContent = plate ? slider.value + "%" : Math.round(360*t) + "°"
+    const z = new Float64Array(memory.buffer, zAddress, plate ? x.length : x.length*y.length)
+    if (plate) {
+        const [cx, cy] = source
+        for (let i = 0; i < z.length; i++) {
+            const warm = ((x[i]+26)/18)**2 + ((y[i]+14)/13)**2
+            const hot = ((x[i]-cx)/15)**2 + ((y[i]-cy)/12)**2
+            const base = 33 + 0.18*x[i] + 0.08*y[i] + 37*Math.exp(-warm)
+            z[i] = base + t*Math.min(98-base, 60)*Math.exp(-hot)
+        }
+    } else {
+        const wave = r => Math.cos(0.47*r + 2*Math.PI*t)*Math.exp(-r/55)
+        let i = 0
+        for (const v of y) for (const u of x)
+            z[i++] = wave(Math.hypot(u+17,v-7)) + wave(Math.hypot(u-17,v+7))
+    }
+}
+
+function trace(points, offsets, start, end) {
+    ctx.beginPath()
+    for (let k = start; k < end; k++) {
+        let i = offsets[k]*2
+        ctx.moveTo(points[i], points[i+1])
+        for (i += 2; i < offsets[k+1]*2; i += 2) ctx.lineTo(points[i], points[i+1])
+    }
+}
+
+// Inputs can arrive faster than the browser paints.
+function scheduleDraw() {
+    if (redraw == null) redraw = requestAnimationFrame(draw)
+}
+
+function draw() {
+    cancelAnimationFrame(redraw)
+    redraw = null
+    if (meshDirty) rebuildPlate()
+    sample()
+    const start = performance.now()
+    const ptr = checked(run(lines.checked ? 3 : 2))
+    const elapsed = performance.now() - start
+    $("#time").textContent = "Rust / WebAssembly · " + elapsed.toFixed(1) + " ms in kernel"
+
+    // run() may grow memory. Read all seven views from the new buffer.
+    const d = new Uint32Array(memory.buffer, ptr, 14)
+    const xy = i => new Float64Array(memory.buffer, d[i], 2*d[i+1])
+    const offsets = i => new Uint32Array(memory.buffer, d[i], d[i+1])
+    const line = xy(0), paths = offsets(2), cuts = offsets(4)
+    const fill = xy(6), rings = offsets(8), polygons = offsets(10), bands = offsets(12)
+    const s = canvas.width/100
+    ctx.setTransform(s, 0, 0, -s, 50*s, 35*s)
+    ctx.clearRect(-50, -35, 100, 70)
+    ctx.lineJoin = "round"
+    for (let i = 0; i < bands.length-1; i++) {
+        // Opposite winding preserves holes within each band.
+        trace(fill, rings, polygons[bands[i]], polygons[bands[i+1]])
+        ctx.fillStyle = ctx.strokeStyle = field.colors[i]
+        ctx.fill()
+        ctx.lineWidth = 1/s
+        ctx.stroke()
+    }
+    if (mesh.checked) {
+        ctx.strokeStyle = "#0d25344f"
+        ctx.lineWidth = 0.09
+        ctx.stroke(meshPath)
+    }
+    ctx.strokeStyle = "#102c40cf"
+    for (let i = 0; i < cuts.length-1; i++) {
+        trace(line, paths, cuts[i], cuts[i+1])
+        ctx.lineWidth = field.levels[i] === 0 ? 0.36 : 0.16
+        ctx.stroke()
+    }
+    if (plate) {
+        ctx.beginPath()
+        ctx.arc(...source, 0.94, 0, 2*Math.PI)
+        ctx.fillStyle = "#173547"
+        ctx.fill()
+        ctx.strokeStyle = "white"
+        ctx.lineWidth = 0.38
+        ctx.stroke()
+    }
+}
+
+function move(x, y) {
+    const r = Math.hypot(x, y)
+    if (r >= 9 && Math.abs(x) <= 49 && Math.abs(y) <= 34 &&
+        (x !== source[0] || y !== source[1])) {
+        source = [x, y]
+        meshDirty = true
+        scheduleDraw()
+    }
+}
+function drag(event) {
+    const rect = canvas.getBoundingClientRect()
+    move(100*(event.clientX-rect.left)/rect.width-50, 35-70*(event.clientY-rect.top)/rect.height)
+}
+canvas.onpointerdown = event => {
+    if (!plate) return
+    canvas.setPointerCapture(event.pointerId)
+    drag(event)
+}
+canvas.onpointermove = event => {
+    if (canvas.hasPointerCapture(event.pointerId)) drag(event)
+}
+canvas.onkeydown = event => {
+    const delta = {ArrowRight:[1,0], ArrowLeft:[-1,0], ArrowUp:[0,1], ArrowDown:[0,-1]}[event.key]
+    if (plate && delta) {
+        event.preventDefault()
+        move(source[0]+delta[0], source[1]+delta[1])
+    }
+}
+function pause() {
+    cancelAnimationFrame(animation)
+    animation = null
+    play.textContent = "Play"
+}
+play.onclick = () => {
+    if (animation != null) return pause()
+    const start = performance.now() - slider.valueAsNumber*40
+    function tick(now) {
+        slider.value = ((now-start)/40)%100
+        draw()
+        animation = requestAnimationFrame(tick)
+    }
+    play.textContent = "Pause"
+    animation = requestAnimationFrame(tick)
+}
+$("#plate").onclick = () => select(true)
+$("#waves").onclick = () => select(false)
+$("#reset").onclick = () => {
+    lines.checked = true
+    select(plate)
+}
+mesh.onchange = lines.onchange = scheduleDraw
+slider.oninput = () => { pause(); scheduleDraw() }
+// Let a same-origin guide scroll as a single page. Local files may have
+// isolated origins, in which case the embedding page sets the height.
+const frame = window.frameElement
+const requested = new URLSearchParams(location.search).get("scene") ??
+    new URLSearchParams(frame?.ownerDocument.location.search ?? "").get("scene")
+select(requested !== "waves")
+if (frame !== null) {
+    const main = $("main")
+    new ResizeObserver(() => { frame.style.height = main.offsetHeight + "px" }).observe(main)
+}
+new ResizeObserver(() => {
+    const width = Math.round(canvas.clientWidth*Math.max(2, devicePixelRatio)/10)*10
+    if (width > 0 && canvas.width !== width) {
+        canvas.width = width
+        canvas.height = width/10*7
+        draw()
+    }
+}).observe(canvas)
+</script>

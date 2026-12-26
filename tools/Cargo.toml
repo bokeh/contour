@@ -1,0 +1,16 @@
+[package]
+name = "contour-tools"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+bokeh-contour = { path = "../rust", default-features = false }
+fastrand = "2"
+# Earthmover v0.6.0. The crates.io package with this name is a different project.
+triangular = { git = "https://github.com/earth-mover/triangular.git", rev = "f3cb6eb4563f264190eb91036a6210fc69d0552b", default-features = false }
+wasmtime = { version = "51", optional = true, default-features = false, features = ["runtime", "cranelift", "std"] }
+
+[[bin]]
+name = "wasmtime"
+required-features = ["wasmtime"]

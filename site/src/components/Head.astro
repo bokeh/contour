@@ -1,0 +1,9 @@
+---
+import Head from '@astrojs/starlight/components/Head.astro'
+const guide = import.meta.env.PROD && Astro.locals.starlightRoute.entry.id !== '404'
+---
+<Head />
+{guide && <>
+  <link rel="alternate" type="text/markdown" href={new URL('index.md', Astro.url)} />
+  <link rel="describedby" type="text/plain" href={new URL(import.meta.env.BASE_URL + 'llms.txt', Astro.site)} />
+</>}

@@ -1,0 +1,28 @@
+---
+title: Contour Lab
+description: Explore the ten native Contour Lab examples and try two of them in the browser.
+tableOfContents: false
+---
+import Gallery from '../../components/Gallery.astro'
+
+[Try the thermal plate and waves in your browser](../webassembly-demo/), or run the desktop app from a [source checkout](https://github.com/bokeh/contour) for all ten examples. Select a scene name to see the full controls.
+
+```sh
+cargo run --locked --release -p contour-demo
+```
+
+Choose a scene in the app or pass its flag after `--`. For example, add `-- --cylinder` to open Cylinder flow.
+
+<Gallery />
+
+## Flow around a cylinder
+
+The arrow shows the direction of the incoming flow. Increase **Circulation** to see the streamlines crowd together on one side of the cylinder and spread apart on the other. The [curvilinear grid](../meshes/#marching-squares) stays fixed as you change the flow.
+
+## Finite elements
+
+**Electrodes** solves for voltage on a conducting sheet with a grounded frame. **Membrane** solves for deflection under three pressure patches, with the frame and circular collar held fixed. Both use linear triangular elements. The app solves once for each of the three unit loads when you change the mesh. The sliders combine these solutions and recompute the contours.
+
+## About the terrain
+
+Maine uses [NOAA CUDEM](https://doi.org/10.25921/ds9v-ky35) elevations around Stonington, including the seabed. Utah uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) from USGS and NOAA data. Water levels and erosion are illustrative. The river scene shows simulated flooding over the mapped terrain.

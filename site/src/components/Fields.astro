@@ -1,0 +1,13 @@
+---
+import Field from './Field.astro'
+---
+<div class="fields not-content">
+  <Field scene="thermal-plate" title="Thermal plate" link="webassembly-demo/?scene=plate"
+    alt="Temperature bands and a fine triangle mesh around a hole in a metal plate."> · Marching triangles</Field>
+  <Field scene="wave-interference" title="Wave interference" link="webassembly-demo/?scene=waves"
+    alt="Blue and orange wave fronts with a bold zero-displacement contour."> · Marching squares</Field>
+</div>
+<style>
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem }
+  @media(max-width: 36rem) { .fields { grid-template-columns: 1fr } }
+</style>

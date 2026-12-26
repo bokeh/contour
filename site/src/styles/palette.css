@@ -1,0 +1,22 @@
+:root {
+  --contour-bg: hsl(224, 10%, 10%);
+  --contour-panel: hsl(224, 14%, 16%);
+  --contour-border: hsl(224, 10%, 23%);
+  --contour-text: hsl(224, 6%, 77%);
+  --contour-heading: white;
+  --contour-accent-low: #163441;
+  --contour-accent: #2687a6;
+  --contour-accent-high: #87d7e8;
+  --contour-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+  --contour-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+:root[data-theme='light'] {
+  --contour-bg: white;
+  --contour-panel: hsl(224, 20%, 98%);
+  --contour-border: hsl(224, 20%, 88%);
+  --contour-text: hsl(224, 10%, 23%);
+  --contour-heading: hsl(224, 10%, 10%);
+  --contour-accent-low: #dceff5;
+  --contour-accent: #146b87;
+  --contour-accent-high: #125971;
+}

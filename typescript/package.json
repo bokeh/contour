@@ -1,0 +1,37 @@
+{
+  "name": "@bokeh/contour",
+  "version": "0.1.0",
+  "description": "Contour lines and filled bands on grids and triangle meshes using WebAssembly",
+  "license": "BSD-3-Clause",
+  "homepage": "https://contour.bokeh.org/typescript/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bokeh/contour.git",
+    "directory": "typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/bokeh/contour/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "lint": "oxlint --config ../.oxlintrc.json --deny-warnings src test examples *.mjs",
+    "build": "cargo build --locked --release --target wasm32-unknown-unknown --target-dir ../target && tsc && node embed.mjs",
+    "test": "npm run build && node check.mjs",
+    "coverage": "npm run build && node check.mjs --coverage",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "oxlint": "1.99.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,43 @@
+---
+title: TypeScript demo
+description: Move the water level on a synthetic island chain and trace the shoreline with the TypeScript package.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import Tide from '../../components/Tide.astro'
+import islands from '../../../../typescript/examples/islands.ts?raw'
+import { exampleSource, snippet } from '../../snippet'
+
+<Tide />
+
+Lower the water to **−8 m**. A ridge connects the islands and one continuous line traces the shore. Raise it to **10 m** to see the ridge disappear under water. Three paths now trace the coast.
+
+## Sample the terrain once
+
+The map uses a synthetic elevation field. Each row has 181 samples, with the column changing fastest. Create the grid once with the [TypeScript package](../typescript/) and reuse it as you move the slider.
+
+<details>
+  <summary>How the height function generates the islands</summary>
+  <Code lang="ts" code={snippet(islands, 'height')} />
+</details>
+
+<Code lang="ts" code={snippet(islands, 'grid')} />
+
+## Move the shoreline
+
+The slider changes the thresholds. Negative steps give depths below the water surface and positive steps give heights above it. The two outer thresholds enclose the entire field.
+
+<Code lang="ts" code={snippet(islands, 'tide')} />
+
+## Draw the bands and shoreline
+
+`last - first` counts paths at the water level. The map draws these paths in dark blue over the filled bands. Each band uses one SVG path with a subpath for every ring, so holes stay open.
+
+<Code lang="ts" code={snippet(islands, 'paths')} />
+
+<details>
+  <summary>Convert paths and rings to SVG</summary>
+  <Code lang="ts" code={snippet(islands, 'svg')} />
+</details>
+
+See the <a href={exampleSource('islands.ts')}>complete TypeScript example on GitHub</a> for the terrain function and SVG paths. [Reading the geometry](../geometry/) explains how to follow the offsets.

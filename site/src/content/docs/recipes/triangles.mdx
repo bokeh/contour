@@ -1,0 +1,19 @@
+---
+title: Supply a triangle mesh
+description: Follow the original connectivity of an unstructured field.
+---
+
+import Recipe from '../../../components/Recipe.astro'
+import { exampleSource } from '../../../snippet'
+
+Use triangle indices when the data already has a mesh. Each index selects a vertex from the x, y and sample arrays. These two triangles share the edge from vertex 0 to vertex 3.
+
+<Recipe name="triangles" />
+
+Each threshold produces one line with three points, including the crossing on the shared edge. The output has `paths = [0, 3, 6]`. The filled band has one closed ring with seven points, including its repeated endpoint.
+
+In Rust and Python, path offsets index coordinate pairs. Multiply offsets by two for the flat TypeScript coordinate array. [Reading the geometry](../../geometry/) describes the complete hierarchy.
+
+Faces must be nondegenerate and nonoverlapping. Preserve a hole by leaving it out of the face list, or exclude faces with a mask. The [thermal plate demo](../../webassembly-demo/?scene=plate) uses this approach for its bore.
+
+Run `cargo run --locked --example recipes` for the complete Rust program. The <a href={exampleSource('wasm.mjs')}>raw Wasm triangle example on GitHub</a> uses the same mesh.

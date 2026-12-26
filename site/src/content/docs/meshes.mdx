@@ -1,0 +1,45 @@
+---
+title: Grids and triangles
+description: Choose a mesh layout and preserve boundaries, missing samples and holes.
+---
+
+import MeshDiagram from '../../components/MeshDiagram.astro'
+
+Start with the connectivity of your data. On a grid, the row and column of each sample tell you its neighbors. On a triangle mesh, you supply those connections explicitly. Both methods interpolate crossings along the edges.
+
+## Marching squares
+
+Use a grid when your samples form rows and columns. Pass the width before the height. Store each row in order, with the column index changing fastest. You can supply one coordinate vector per axis or a full row-major coordinate matrix for either axis.
+
+<MeshDiagram />
+
+If x varies only by column and y only by row, pass the two axis vectors directly. This saves input memory. The spacing can vary along either axis. [Use logarithmic spacing](../recipes/logarithmic/) shows where contours cross edges of different lengths. For grids at least three columns wide with strictly increasing axes, the engine can also derive cell boundaries directly from neighboring samples.
+
+On a **curvilinear grid**, both coordinates can vary from one sample to the next. Pass one x and one y per sample, in the same order as the values. In [Cylinder flow](../gallery/#cylinder-flow), each row follows a circle and each column runs radially outward. Turn on **Show grid** in Contour Lab to see the cells.
+
+The last column repeats the first so the grid covers a full turn. The two columns still have distinct indices, so a contour crossing that seam can come back as two paths.
+
+For a cell with alternating high and low corners, there are two ways to connect the crossings. The mean of the four corner values selects the connection. [Where does the line go?](../saddle/) shows how the choice affects the shape of a contour. A single missing sample leaves a triangle formed by the other three corners. A zero-area remnant is omitted. On concave grid cells, corner masking can produce triangles that overlap their neighbors. Use an explicit triangulation if missing data affects such cells, so the active triangles remain planar and nonoverlapping.
+
+## Marching triangles
+
+For finite-element output, pass the vertices and the **original triangle indices**. Consecutive triples of zero-based indices define faces. The kernel follows the edges you supply. Resampling onto a rectangular grid first can lose narrow features or introduce data across a hole.
+
+<MeshDiagram triangles />
+
+In [Supply a triangle mesh](../recipes/triangles/), the two faces share the edge from vertex 0 to vertex 3. Each contour crosses that edge once. The kernel joins the two segments at the crossing, giving a single path with three points.
+
+In the [thermal plate](../webassembly-demo/?scene=plate), the bore is empty because no triangle covers it. To exclude a face without changing the index buffer, supply a mask with one byte per triangle. A nonzero byte excludes the face.
+
+## Updating the mesh
+
+Reuse the engine when the coordinates, connectivity and face mask stay fixed. Changing which samples are finite causes the kernel to rebuild its topology. A nonfinite sample removes each triangle that touches it.
+
+Create a new engine if vertices move or the connectivity changes. Coordinates must be finite and faces must be nondegenerate and nonoverlapping. See [validation and limits](../api/contour/#validity-and-errors).
+
+## Algorithm references
+
+* **Marching squares.** [C. Maple (2003)](https://doi.org/10.1109/GMAG.2003.1219671) uses marching squares for geometric design and area estimation. The [ContourPy algorithm description](https://contourpy.readthedocs.io/en/latest/description.html#overview) explains the same centre-value convention and treatment of equality used here.
+* **Marching triangles.** [J. Buys, H. J. Messerschmidt and J. F. Botha (1991)](https://doi.org/10.1016/0098-3004%2891%2990087-T) describe piecewise-linear contours on irregular triangular meshes, including discontinuities. In Bokeh Contour, the caller supplies the mesh.
+* **Ambiguous cells.** [G. M. Nielson and B. Hamann (1991)](https://doi.org/10.1109/VISUAL.1991.175782) resolve the four-crossing case on a square face using the saddle of a bilinear interpolant. This alternative can give a different pairing from the corner mean used here.
+* **Joining segments.** [N. L. Jones, M. J. Kennard and A. K. Zundel (2000)](https://scholarsarchive.byu.edu/facpub/4298/) discuss how to assemble continuous lines from segments on triangles. Bokeh Contour gives each shared crossing a point ID and joins segments by ID.

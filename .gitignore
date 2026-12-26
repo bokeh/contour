@@ -1,0 +1,41 @@
+# Cargo builds, including any standalone packages
+target/
+
+# Local demo exports and scratch files
+/outputs/
+/work/
+
+# Rustfmt backups and LLVM coverage data
+*.rs.bk
+*.profraw
+*.profdata
+
+# Editor and macOS files
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Starlight site
+/site/node_modules/
+/site/dist/
+/site/.astro/
+/site/public/
+/site/src/package-sizes.md
+/site/src/content/docs/abi.md
+/site/src/content/docs/typescript.md
+/site/src/content/docs/releases/
+
+# TypeScript package
+/typescript/node_modules/
+/typescript/dist/
+/typescript/*.tgz
+
+# Python package and tests
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+/python/dist/

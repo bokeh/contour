@@ -1,0 +1,21 @@
+---
+import MarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro'
+import Field from './Field.astro'
+import IslandMap from './IslandMap.astro'
+
+// The TypeScript guide comes from the package README. Keep its illustration on the site.
+const { id } = Astro.locals.starlightRoute.entry
+---
+<MarkdownContent>
+  {id === 'rust' && (
+    <Field wide scene="maine-islands" title="Maine islands in Contour Lab" link="gallery/#maine-islands"
+      alt="Elevation and depth contours around the islands off Stonington, Maine.">. The contour at the selected water level traces the shoreline.</Field>
+  )}
+  {id === 'typescript' && (
+    <Field title="TypeScript demo" link="typescript-demo/">
+      <IslandMap slot="plot" />
+      {' · Move the water level to see where the islands join.'}
+    </Field>
+  )}
+  <slot />
+</MarkdownContent>

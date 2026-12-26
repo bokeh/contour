@@ -1,0 +1,22 @@
+---
+title: Where does the line go?
+description: Compare marching squares and marching triangles on the same sixteen samples.
+---
+
+import Saddle from '../../components/Saddle.astro'
+import { Code } from '@astrojs/starlight/components'
+import saddle from '../../../../rust/examples/saddle.rs?raw'
+
+The grid and triangle mesh use the same 16 samples. Compare the gap between the two peaks as the contour level drops from 4 to 2.
+
+<Saddle />
+
+On the **grid**, the four corners of the middle cell alternate between 5 and 1. A contour crosses all four sides. Marching squares uses the mean of the corners, **3**, to decide how to pair the crossings. Below 3 the two peaks join.
+
+On the **mesh**, an edge directly connects the two 5s. Every point along it has value 5, so the peaks stay connected at every level shown. Choosing the other diagonal would connect the two 1s instead.
+
+## Reproducing the grid in Rust
+
+<Code code={saddle} lang="rust" title="rust/examples/saddle.rs" />
+
+The first row starts at the lower left. `Layers::Lines` requests lines only. Run `cargo run --locked --example saddle` from the repository root. At levels 4 and 3 the grid gives two separate paths. At level 2 they join into one.

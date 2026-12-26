@@ -1,0 +1,53 @@
+---
+title: Using WebAssembly directly
+description: Try the browser demo, then call the WebAssembly module directly from JavaScript.
+sidebar:
+  label: WebAssembly
+---
+import { Code } from '@astrojs/starlight/components'
+import example from '../../../../wasm/examples/wasm.mjs?raw'
+import browser from '../../../../wasm/examples/wasm-browser.mjs?raw'
+import Lab from '../../components/Lab.astro'
+import { source } from '../../../guide.mjs'
+
+The standalone module has no host imports. Each instance holds one mesh. In the demo below, JavaScript supplies the samples, calls the module and draws the returned geometry on Canvas.
+
+<Lab />
+
+Dragging the heat source changes the mesh. A separate demo module rebuilds it once per animation frame. Adjusting **Heat input** or the **Phase** of the waves changes only the samples, so the kernel can reuse the mesh.
+
+[Explore both scenes in the WebAssembly demo](../webassembly-demo/)
+
+## Get the module
+
+[Download `contour.wasm`](../api/contour/contour.wasm) to use the same module as the demo. For a versioned copy, download the Wasm ZIP from [GitHub Releases](https://github.com/bokeh/contour/releases). To build the module from a [source checkout](https://github.com/bokeh/contour), run this at the repository root.
+
+```sh
+cargo build --locked --release --target wasm32-unknown-unknown
+```
+
+Cargo writes `target/wasm32-unknown-unknown/release/contour.wasm`. The <a href={source + 'CONTRIBUTING.md#prepare-a-release-candidate'}>release bundle</a> includes this ABI v1 module, `ABI.md`, provenance and checksums.
+
+## Run the examples
+
+Serve the module, `wasm/examples/wasm.mjs` and `wasm/examples/wasm-browser.mjs` beside your page. Load the browser entry point with `<script type="module" src="./wasm-browser.mjs"></script>`. It fetches the bytes and calls the two example functions.
+
+<Code lang="js" code={browser} title="wasm/examples/wasm-browser.mjs" />
+
+Download the [browser entry point](../api/contour/wasm-browser.mjs) and the [shared examples](../api/contour/wasm.mjs) alongside the module linked above.
+
+The grid example changes a vertical contour into a horizontal one. The triangle example writes explicit vertex indices, requests both layers, and copies all seven result arrays. Both programs are executed by `node wasm/examples/check-wasm.mjs` after building the module.
+
+<Code lang="js" code={example} title="wasm/examples/wasm.mjs" />
+
+## Addresses and geometry
+
+`setup` returns five byte addresses for x, y, samples, triangle indices and the optional face mask. Grid samples are row-major, with x varying fastest. For triangles, use grid width zero and write zero-based triples into the fourth buffer. A nonzero byte in the fifth buffer excludes a face.
+
+`run` returns seven address/length pairs: `lines`, `paths`, `levels`, `fills`, `rings`, `polygons` and `bands`. Line and fill lengths count coordinate pairs. The five offset arrays count unsigned 32-bit entries. Multiply a point offset by two to index a flat coordinate array. Follow [Reading the geometry](../geometry/) to group these arrays into lines and polygons with holes.
+
+Keep byte addresses across calls. Recreate typed views after any call that can grow memory. Copy results before the next call if you need to retain them.
+
+For large fields, set [per-call limits](../abi/#limits) with `instance.exports.set_limits(max_vertices, max_edges, max_levels)` before requesting the threshold buffer. Negative return values are [error codes](../abi/#errors). Allocation failure can trap. Discard the instance after any trap.
+
+The [WebAssembly interface](../abi/) defines shapes, buffer lifetimes, flags and errors. Coordinates and scalar samples use 64-bit floating point. Addresses use 32-bit byte offsets.

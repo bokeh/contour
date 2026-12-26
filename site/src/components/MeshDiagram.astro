@@ -1,0 +1,86 @@
+---
+import { Engine } from '@bokeh/contour'
+interface Props {
+  triangles?: boolean
+}
+
+const { triangles = false } = Astro.props
+
+const gridLines = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11],
+  [0, 4, 8], [1, 5, 9], [2, 6, 10], [3, 7, 11]]
+const rows = [0, 1, 2].flatMap(row => [0, 1, 2, 3].map(column => ({row, column})))
+const arc = rows.map(({row, column}) => {
+  const angle = (column - 1.5)*0.34
+  const radius = 112 + 48*row
+  return {x: 120 + radius*Math.sin(angle), y: radius*Math.cos(angle) - 70}
+})
+
+function grid(title: string, x: number[], y: number[]) {
+  const samples = rows.map(p => p.column)
+  const points = rows.map(({row, column}, i) =>
+    [x[x.length === 4 ? column : i]!, y[y.length === 3 ? row : i]!] as const)
+  const output = Engine.grid({x, y, nx: 4, ny: 3}).contours(samples, [1.5], 'lines')
+  return {title, points, edges: gridLines, shade: [1, 2, 6, 5], output}
+}
+
+function faces() {
+  const x = [24, 152, 24, 216]
+  const y = [21, 21, 85, 149]
+  const indices = [[0, 1, 3], [0, 3, 2]] as const
+  const output = Engine.triangulation({x, y, triangles: indices}).contours([0, 1, 0, 1], [0.25, 0.75], 'lines')
+  return {
+    title: 'Two contours cross the shared diagonal from vertex 0 to vertex 3',
+    points: x.map((v, i) => [v, y[i]!] as const),
+    edges: indices.map(face => [...face, face[0]]), shade: indices[0], output,
+  }
+}
+
+const diagrams = triangles ? [faces()] : [
+  grid('Uniform', [24, 88, 152, 216], [25, 85, 145]),
+  grid('Nonuniform', [24, 56, 120, 216], [25, 63, 145]),
+  grid('Curvilinear', arc.map(p => p.x), arc.map(p => p.y)),
+]
+---
+<figure class="not-content" id={triangles ? 'faces' : 'grids'}>
+  {diagrams.map(({title, points, edges, shade, output}) => {
+    const coords = (indices: readonly number[]) => indices.map(i => points[i]!.join(',')).join(' ')
+    const {lines, paths} = output
+    const crossings = Array.from({length: lines.length/2}, (_, i) => [lines[2*i], lines[2*i + 1]])
+    return <div data-html-only>
+      <svg viewBox="0 0 240 170" role="img" aria-label={triangles ? title : title + ' grid with four columns and three rows'}>
+        <g transform="translate(0 170) scale(1 -1)">
+          <polygon points={coords(shade)} fill="var(--sl-color-accent-low)" />
+          {edges.map(edge => <polyline points={coords(edge)} fill="none" stroke="currentColor" opacity=".6" />)}
+          <g stroke="var(--sl-color-text-accent)" stroke-linejoin="round">
+            {Array.from(paths.slice(1), (end, i) => (
+              <polyline points={crossings.slice(paths[i], end).join(' ')} fill="none" stroke-width="3" />
+            ))}
+            {crossings.map(([x, y]) => <circle cx={x} cy={y} r="3" fill="var(--sl-color-bg)" stroke-width="2" />)}
+          </g>
+        </g>
+        {points.map(([x, y], i) => <g transform={'translate(' + x + ' ' + (170 - y) + ')'}>
+          <circle r="11" fill="var(--sl-color-bg)" stroke="currentColor" opacity=".95" />
+          <text y="5" text-anchor="middle" fill="currentColor" font-size="14">{i}</text>
+        </g>)}
+      </svg>
+      {!triangles && <strong>{title}</strong>}
+    </div>
+  })}
+  <figcaption>
+    {triangles
+      ? 'The shaded face [0, 1, 3] meets [0, 3, 2] along the diagonal. Vertices 0 and 2 have value 0. Vertices 1 and 3 have value 1. The small circles mark crossings at levels 0.25 and 0.75.'
+      : 'The same 4 × 3 grid with uniform, nonuniform and curvilinear coordinates. The numbers are sample indices. The shaded cell always connects 1, 2, 6 and 5. With values 0, 1, 2 and 3 in each row, the 1.5 contour crosses halfway between the middle columns.'}
+  </figcaption>
+</figure>
+<style>
+  figure { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; align-items: center }
+  #faces { grid-template-columns: 1fr 1fr; max-width: 36rem; margin-inline: auto }
+  div { text-align: center; font-size: .9rem }
+  svg { display: block; width: 100% }
+  figcaption { font-size: .9rem }
+  #grids figcaption { grid-column: 1 / -1 }
+  @media (max-width: 38rem) {
+    figure, #faces { grid-template-columns: 1fr }
+    svg { max-width: 15rem; margin: auto }
+  }
+</style>

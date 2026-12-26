@@ -1,0 +1,19 @@
+---
+title: WebAssembly demo
+description: Move a heat source on a triangular mesh or play two wave trains on a grid in your browser.
+tableOfContents: false
+---
+
+import Lab from '../../components/Lab.astro'
+
+<div class="demo-page">
+  <Lab />
+</div>
+
+**[Thermal plate](?scene=plate)** uses marching triangles. The orange band covers temperatures between 70 and 80 °C. Drag the heat source or use the arrow keys to move it. Turn on **Mesh** to see the smaller triangles follow the source around the fixed bore. [Fill a band in code](../quickstart/#fill-one-band).
+
+**[Wave interference](?scene=waves)** uses marching squares. Press **Play** or move the **Phase** slider. Follow a bold line to see where the two waves cancel. The grid stays fixed as the samples change. [Trace a line in code](../quickstart/#trace-one-line).
+
+The timer measures contour extraction only. It excludes sampling, mesh generation and drawing.
+
+[Open the standalone demo](../api/contour/wasm.html) · [Use WebAssembly directly](../webassembly/) · [Explore Contour Lab](../gallery/)

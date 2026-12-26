@@ -1,0 +1,74 @@
+---
+title: Bokeh Contour
+description: A Rust library for computing contour lines and filled bands on grids and triangular meshes.
+tableOfContents: false
+---
+
+import { source } from '../../../guide.mjs'
+import Fields from '../../components/Fields.astro'
+import ApiExample from '../../components/ApiExample.astro'
+import { Content as PackageSizes } from '../../package-sizes.md'
+
+Bokeh Contour is a Rust library for computing contour lines and filled bands on grids and triangular meshes. Use it natively from Rust and Python, or through WebAssembly from TypeScript, JavaScript and Python in Pyodide. The Rust kernel has no dependencies and uses only safe Rust.
+
+<Fields />
+
+## From samples to contours
+
+A sampled field gives a value at each vertex of a grid or triangle mesh. A contour level picks out one value to trace. The kernel interpolates crossings along the edges between vertices, joins them into lines, and builds filled bands between adjacent levels. The mesh connectivity determines where those crossings can connect.
+
+The two examples above show the difference. On the thermal plate, each vertex has a temperature. The triangles get smaller near the heat source and stop at the rim of the bore. **Marching triangles** joins the points where a given temperature crosses the edges of each triangle. Since no triangles span the bore, the contours stop at its rim.
+
+The wave example uses a grid of displacements from two sources. **Marching squares** traces equal-displacement lines across the grid. Change the phase or press Play to watch the wave fronts move. The heavier contour marks zero displacement.
+
+Both methods return [paths and polygons](./geometry/) in the coordinates of the input. See [Where does the line go?](./saddle/) for an interactive comparison using the same samples.
+
+## Try a small grid
+
+Four values are enough to trace a line. Here the field rises from 0 on the left to 1 on the right, so its `0.5` contour is a vertical line through the middle of the square.
+
+<ApiExample />
+
+The [Quickstart](./quickstart/) walks through these samples, shows the resulting line and adds a filled band on the same grid.
+
+## Choose an interface
+
+* **[Rust](./rust/)** — Create an `Engine` and borrow the geometry it returns. Reuse the engine to avoid rebuilding the mesh when only the samples change.
+* **[TypeScript and JavaScript](./typescript/)** — Use `@bokeh/contour` in a browser, worker or Node.js. The package includes the WebAssembly module, checks the inputs and copies the results into independent typed arrays.
+* **[Python](./python/)** — Pass NumPy arrays to `bokeh_contour`. Use [Pyodide](./python/#pyodide) in a browser or set `threads` on native Python to compute several levels in parallel.
+* **[WebAssembly](./webassembly/)** — Load `contour.wasm` directly if you need control over memory or are writing a binding for another language. Your code manages the input and output buffers.
+
+### Package sizes
+
+<PackageSizes />
+
+## Howtos
+
+* [Trace a line](./webassembly-demo/?scene=waves) where the two waves cancel.
+* [Fill a band](./webassembly-demo/?scene=plate) between 70 and 80 °C on the plate.
+* [Reuse a grid](./recipes/reuse/) with a new field.
+* [Use logarithmic spacing](./recipes/logarithmic/) along the grid axes.
+* [Supply a triangle mesh](./recipes/triangles/) and follow its connectivity.
+* [Handle missing samples](./recipes/missing/) without inventing values.
+* [Read polygon holes](./recipes/holes/) and keep them empty when drawing.
+
+The [Contour Lab gallery](./gallery/) shows ten desktop examples, including coastal terrain, flow around a cylinder and finite-element simulations.
+
+## Native Rust benchmarks
+
+How long does it take to update contours when the samples change but the mesh stays fixed? In this benchmark, a wave moves across a grid or triangle mesh with a circular cutout. One CPU thread traces lines at nine levels, fills the eight bands between them or computes both in one call.
+
+| Input | Lines (ms) | Fills (ms) | Both (ms) | Range for both (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 275 × 193 grid | 1.13 | 1.68 | 2.02 | 1.99–2.07 |
+| 860 × 602 grid | 4.53 | 5.84 | 6.59 | 6.49–6.73 |
+| 102,516 triangles | 2.71 | 3.50 | 4.09 | 3.96–4.10 |
+| 1,005,508 triangles | 11.87 | 13.68 | 15.21 | 14.86–15.69 |
+
+The <a href={source + 'rust/benches/phase.rs'}>benchmark</a> times only [`Engine::contours`](./api/contour/struct.Engine.html#method.contours) on a reused mesh. It excludes mesh construction, sample generation, copying results into another language and drawing. Fields with more crossings or holes can take longer.
+
+Each of five runs used four warm-up frames and twelve timed frames. The first three timing columns show the median of the five run medians. The last column shows the lowest and highest run medians for `Layers::Both`.
+
+We ran the benchmark on 28 December 2026 with Rust 1.99.0 on an Apple M5 Max (18 CPU cores, 48 GB unified memory) running macOS 27.3 (arm64).
+
+Run `sh tools/bench.sh --native` from the repository root to measure all eight inputs on your machine. The <a href={source + 'CONTRIBUTING.md#benchmarks'}>benchmark instructions</a> describe the inputs and where to find the results.

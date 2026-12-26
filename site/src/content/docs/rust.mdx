@@ -1,0 +1,61 @@
+---
+title: Getting started with Rust
+description: Trace an isoline on a grid and extract a filled band on a triangle mesh.
+sidebar:
+  label: Rust
+---
+import { Code } from '@astrojs/starlight/components'
+import grid from '../../../../rust/examples/grid.rs?raw'
+import triangles from '../../../../rust/examples/triangles.rs?raw'
+
+Bokeh Contour takes one scalar value per vertex and returns lines and filled polygons. Supply a rectangular grid or a set of connected triangles. The Rust kernel has no dependencies and uses only safe Rust.
+
+## Install
+
+Use Rust 1.88 or newer. Add the [`bokeh-contour` package](https://crates.io/crates/bokeh-contour) to your project with Cargo.
+
+```sh
+cargo add bokeh-contour
+```
+
+The library name in `use` statements is `contour`. The [Rust API](../api/contour/) follows this guide. [docs.rs](https://docs.rs/bokeh-contour/) hosts the reference for each published version.
+
+## Run the examples
+
+Run these commands from the root of a [source checkout](https://github.com/bokeh/contour). Rustup reads the pinned toolchain from `rust-toolchain.toml`.
+
+```sh
+cargo run --locked --example grid
+cargo run --locked --example triangles
+cargo run --locked --example saddle
+```
+
+For a Rust application targeting WebAssembly, set `default-features = false` on this dependency to omit the raw ABI exports. The default build keeps them for the standalone module.
+
+## Trace a line on a grid
+
+The first field rises from left to right. Its 0.5 contour runs vertically between the first two columns. Replace the field with one that rises from bottom to top and the line turns horizontal. Both calls use the same grid.
+
+<Code code={grid} lang="rust" title="rust/examples/grid.rs" />
+
+## Fill the space between two lines
+
+These triangles share the diagonal from vertex 0 to vertex 3. The two levels cut both triangles. Requesting both layers gives two paths and a closed ring outlining the band between them.
+
+<Code code={triangles} lang="rust" title="rust/examples/triangles.rs" />
+
+[`Engine::contours`](../api/contour/struct.Engine.html#method.contours) borrows the samples and levels for the duration of the call. The result borrows the engine. Copy coordinates you need to keep across calls, or clone the whole `Output`.
+
+To process several fields or ranges of levels in parallel, [fork the engine](../api/contour/struct.Engine.html#method.fork) once per additional worker. The workers share the mesh and can read the same samples. Each has its own scratch buffers and output.
+
+Use [`Engine::set_limits`](../api/contour/#limits) to cap the thresholds, intermediate edges and output vertices for each call. If a field exceeds a limit, you can retry with fewer levels or a higher limit on the same mesh.
+
+## Choosing the output
+
+| Last argument | Geometry | Minimum levels |
+| --- | --- | --- |
+| `Layers::Lines` | Lines | 1 |
+| `Layers::Fills` | Filled bands | 2 |
+| `Layers::Both` | Lines and filled bands | 1 for lines, 2 for both |
+
+See [Reading the geometry](../geometry/) to work through the offsets, including bands with holes. For timings with each layer, see the [native Rust benchmarks](../#native-rust-benchmarks).

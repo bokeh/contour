@@ -1,0 +1,7 @@
+# Standalone Cargo workspace for a source distribution.
+[workspace]
+members = ["rust", "python/native"]
+resolver = "2"
+
+[profile.release]
+strip = "symbols"

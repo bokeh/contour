@@ -1,0 +1,18 @@
+---
+title: Reuse a grid
+description: Compute a new field without reconstructing the mesh.
+---
+
+import Recipe from '../../../components/Recipe.astro'
+
+Keep the engine when the coordinates and connectivity stay fixed. Here, the first field rises from left to right. The next rises from bottom to top.
+
+<Recipe name="reuse" />
+
+The first line joins `(0.5, 1)` to `(0.5, 0)`. The next joins `(0, 0.5)` to `(1, 0.5)`.
+
+Rust returns a borrowed result. Copy the points you need before the next call. The TypeScript and Python APIs return owned arrays, so the first result remains valid without another copy.
+
+Changing which samples are finite rebuilds the active topology. If coordinates, faces or the face mask change, construct a new engine. See [Grids and triangles](../../meshes/#updating-the-mesh).
+
+Run `cargo run --locked --example recipes` for the complete Rust program. The [Quickstart](../../quickstart/#run-the-complete-examples) covers local package setup and raw Wasm.

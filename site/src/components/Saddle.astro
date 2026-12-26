@@ -1,0 +1,82 @@
+---
+import { Engine } from '@bokeh/contour'
+
+// Render every position with the release module at build time. The initial
+// figure is readable even if scripting is disabled in the browser.
+const samples = [
+  0, 0, 0, 0,
+  0, 5, 1, 0,
+  0, 1, 5, 0,
+  0, 0, 0, 0,
+]
+const points = samples.map((value, i) => ({ x: i%4, y: Math.floor(i/4), value }))
+const cells = [0, 1, 2, 4, 5, 6, 8, 9, 10]
+const faces = cells.flatMap(a => [a, a+1, a+5, a, a+5, a+4])
+const cuts = [1.5, 2, 2.5, 3, 3.5, 4, 4.5]
+
+function contours(triangles: boolean) {
+  const axis = [0, 1, 2, 3]
+  const mesh = triangles
+    ? Engine.triangulation({x: points.map(p => p.x), y: points.map(p => p.y), triangles: faces})
+    : Engine.grid({x: axis, y: axis})
+  return cuts.map(cut => {
+    const {lines, paths} = mesh.contours(samples, [cut], 'lines')
+    if (paths.length - 1 !== (triangles || cut < 3 ? 1 : 2)) throw Error('Unexpected saddle connectivity')
+    let d = ''
+    let start = 0
+    for (const end of paths.subarray(1)) {
+      for (let j = start; j < end; j++) {
+        d += (j === start ? 'M' : 'L') + lines[2*j] + ' ' + (3 - lines[2*j+1]!)
+      }
+      start = end
+    }
+    return d
+  })
+}
+---
+<figure class="not-content" id="saddle" data-markdown-link="Compare the grid and mesh interactively">
+  {[false, true].map(triangles => (
+    <div>
+      <svg viewBox="-.2 -.2 3.4 3.4" role="img" aria-label={triangles ? 'Peaks connected along a diagonal' : 'Peaks join below level three'}>
+        <g stroke="currentColor" opacity=".55" stroke-width=".009">
+          {[0,1,2,3].map(i => <><line x1={i} x2={i} y2="3"/><line y1={i} y2={i} x2="3"/></>)}
+          {triangles && cells.map(i => {
+            const {x, y} = points[i]!
+            return <line x1={x} y1={3-y} x2={x+1} y2={2-y}/>
+          })}
+        </g>
+        {contours(triangles).map((d, i) => <path d={d} data-level={cuts[i]} display={cuts[i] === 4 ? 'inline' : 'none'}/>)}
+        {points.map(p => <g transform={'translate(' + p.x + ',' + (3-p.y) + ')'}>
+          <circle r=".11" fill="var(--sl-color-bg)" />
+          <text text-anchor="middle" y=".064" fill="currentColor" font-size=".19">{p.value}</text>
+        </g>)}
+      </svg>
+      {triangles ? 'Marching triangles' : 'Marching squares'}
+    </div>
+  ))}
+  <figcaption>
+    <label for="level">Contour level</label>
+    <input id="level" type="range" min={cuts[0]} max={cuts.at(-1)} step=".5" value="4"/>
+    <output for="level">4.0</output>
+  </figcaption>
+</figure>
+<style>
+  figure { display: grid; grid-template-columns: 1fr 1fr; padding: 0 4%; gap: 1rem 6%; text-align: center; font-size: .9rem }
+  svg { width: 100%; display: block; max-width: 17rem; margin: auto }
+  path { fill: var(--sl-color-text-accent); fill-opacity: .14; stroke: var(--sl-color-text-accent); stroke-width: .035; stroke-linejoin: round }
+  figcaption { grid-column: 1/-1; display: flex; gap: 1rem; justify-content: center; padding: .5rem 0; align-items: center }
+  input { width: 45%; accent-color: var(--sl-color-text-accent) }
+  output { font-variant-numeric: tabular-nums }
+  @media (max-width: 32rem) { figure { padding: 0; font-size: .8rem } }
+</style>
+<script>
+  const slider = document.querySelector<HTMLInputElement>('#level')!
+  const update = () => {
+    document.querySelector('#saddle output')!.textContent = slider.valueAsNumber.toFixed(1)
+    for (const path of document.querySelectorAll<SVGPathElement>('#saddle [data-level]')) {
+      path.style.display = path.dataset['level'] === slider.value ? 'inline' : 'none'
+    }
+  }
+  slider.addEventListener('input', update)
+  update()
+</script>

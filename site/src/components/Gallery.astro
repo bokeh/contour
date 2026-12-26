@@ -1,0 +1,39 @@
+---
+import Plot from './Plot.astro'
+const base = import.meta.env.BASE_URL
+const scenes = [
+  ['thermal-plate', 'Thermal plate', 'plate', 'Drag the heat source across a graded mesh with a circular bore.'],
+  ['maine-islands', 'Maine islands', 'tides', 'Raise the water around Stonington to trace the submerged channels.'],
+  ['plate-stress', 'Plate stress', 'stress', 'Rotate the applied load and find the peak stress at the rim.'],
+  ['wave-interference', 'Wave interference', 'waves', 'Follow the zero contour as two wave trains pass through each other.'],
+  ['river-canyon', 'River canyon', 'river', 'Compare flooding with simulated erosion along the San Juan River.'],
+  ['vortex-street', 'Vortex street', 'wake', 'Stir the wake behind a cylinder and watch the disturbance drift.'],
+  ['electrodes', 'Electrodes', 'electrodes', 'Change three voltages and watch the equipotential lines crowd between the contacts.'],
+  ['membrane', 'Membrane', 'membrane', 'Push and pull a stretched membrane around a fixed circular collar.'],
+  ['julia-set', 'Julia set', 'julia', 'Zoom into the spirals to recalculate the field at a finer scale.'],
+  ['cylinder-flow', 'Cylinder flow', 'cylinder', 'Drag to turn the flow. Toggle Show grid to see the rings and spokes beneath the streamlines.'],
+] as const
+---
+<section class="not-content">
+  <div class="grid">
+    {scenes.map(([id, title, flag, text]) => (
+      <article id={id}>
+        <a href={base + 'screenshots/' + id + '.webp'}>
+          <Plot scene={id} loading="lazy" />
+          <h3>{title}</h3>
+        </a>
+        <p>{text}</p>
+        <code>--{flag}</code>
+      </article>
+    ))}
+  </div>
+</section>
+<style>
+  h3 { font-weight: 650; color: var(--sl-color-white); line-height: 1.2; margin-top: 1rem; font-size: 1.25rem }
+  a { text-decoration: none }
+  a:hover h3, a:hover { text-decoration: underline; text-underline-offset: .2em }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.4rem }
+  p { margin-block: .45rem; line-height: 1.55 }
+  code { font-size: .85rem; color: var(--sl-color-text-accent) }
+  @media(max-width: 40rem) { .grid { grid-template-columns: 1fr } }
+</style>
