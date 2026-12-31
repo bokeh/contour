@@ -204,6 +204,14 @@ Pushing a new stable tag starts [Release](.github/workflows/release.yml). Its fi
 
 If deployment fails, rerun **Deploy docs** on the original release run. It checks that the tag still identifies the latest stable release and verifies the attached documentation ZIP against the checksum from the build. Each attempt gets a unique Pages artifact. The job waits for the uploaded ID to appear in the run's artifact list, so retries can leave previous uploads in place.
 
+To restore the site after the original run expires, dispatch [Pages](.github/workflows/pages.yml) on the latest stable tag. For example, if the latest release is 0.1.1, run
+
+```sh
+gh workflow run pages.yml --repo bokeh/contour --ref v0.1.1
+```
+
+Recovery requires an immutable release whose tag includes the workflow. It checks the ZIP against the digest GitHub recorded for that asset. It runs no build or package jobs and needs no Actions artifacts from the original release. The 0.1.0 tag predates this workflow.
+
 Select **GitHub Actions** as the Pages source in the repository settings. Apply the [version tag rule](#one-time-setup) to the `github-pages` environment.
 
 The guide runs at the domain root. [site/guide.mjs](site/guide.mjs) supplies the site URL to Astro and the Markdown builder. Verify domain ownership and save `contour.bokeh.org` as the custom domain in Pages before publishing the DNS record. Once the certificate is ready, enable **Enforce HTTPS** and check the guide, Rust API, browser demos and `llms.txt`.
