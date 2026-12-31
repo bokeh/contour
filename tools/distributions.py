@@ -7,12 +7,13 @@ import json
 import os
 import re
 import tarfile
+import time
 import tomllib
 import zipfile
 from datetime import date
 from email.parser import BytesParser
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 # Two Linux policies per architecture. Pyodide uses a separate Wasm ABI.
@@ -176,7 +177,7 @@ def check_archives(dist, version, wasm, local):
             source.getmember(f"{python}/{file}")
 
 
-def lookup(url):
+def fetch(url):
     request = Request(
         url,
         headers={
@@ -185,12 +186,17 @@ def lookup(url):
     )
     try:
         with urlopen(request, timeout=30) as response:
-            return json.load(response)
+            return response.read()
     except HTTPError as error:
         if error.code != 404:
             raise
         error.close()
         return None
+
+
+def lookup(url):
+    data = fetch(url)
+    return None if data is None else json.loads(data)
 
 
 def checksums(dist):
@@ -201,8 +207,7 @@ def checksums(dist):
     ).encode()
 
 
-def pending(dist, version, digest):
-    """A failed upload can leave only part of a PyPI release visible."""
+def check_manifest(dist, version, digest):
     check_names(dist, version)
     manifest = checksums(dist)
     require(
@@ -210,23 +215,41 @@ def pending(dist, version, digest):
         and hashlib.sha256(manifest).hexdigest() == digest,
         "Distributions changed after verification",
     )
+
+
+def published_files(version):
     rust = lookup(f"https://crates.io/api/v1/crates/bokeh-contour/{version}")
     npm = lookup(f"https://registry.npmjs.org/@bokeh%2fcontour/{version}")
     pypi = lookup(f"https://pypi.org/pypi/bokeh-contour/{version}/json")
     published = {}
     if rust is not None:
-        published[f"bokeh-contour-{version}.crate"] = rust["version"]["checksum"]
+        name = f"bokeh-contour-{version}.crate"
+        published[name] = (
+            rust["version"]["checksum"],
+            f"https://static.crates.io/crates/bokeh-contour/{name}",
+        )
     if npm is not None:
-        published[f"bokeh-contour-{version}.tgz"] = npm["dist"]["integrity"]
+        published[f"bokeh-contour-{version}.tgz"] = (
+            npm["dist"]["integrity"],
+            npm["dist"].get("tarball"),
+        )
     if pypi is not None:
         for file in pypi["urls"]:
-            published[file["filename"]] = file["digests"]["sha256"]
+            published[file["filename"]] = file["digests"]["sha256"], file.get("url")
+    return published
+
+
+def compare_registry(dist, version, digest):
+    """A failed upload can leave only part of a PyPI release visible."""
+    check_manifest(dist, version, digest)
+    published = published_files(version)
     require(
-        published.keys() <= {p.name for p in dist.iterdir()},
+        published.keys() <= {p.name for p in dist.iterdir()} - {"SHA256SUMS"},
         "Unexpected published files",
     )
 
     missing = []
+    downloads = {}
     for path in sorted(dist.iterdir()):
         if path.name == "SHA256SUMS":
             continue
@@ -240,10 +263,66 @@ def pending(dist, version, digest):
             )
         else:
             digest = hashlib.sha256(data).hexdigest()
-        require(
-            published[path.name] == digest, f"Published bytes differ for {path.name}"
-        )
+        checksum, url = published[path.name]
+        require(checksum == digest, f"Published bytes differ for {path.name}")
+        downloads[path] = url
+    return missing, downloads
+
+
+def pending(dist, version, digest):
+    missing, _ = compare_registry(dist, version, digest)
     return missing
+
+
+def verify_downloads(dist, version, digest, verified):
+    missing, downloads = compare_registry(dist, version, digest)
+    if missing:
+        return "Missing registry entries: " + ", ".join(p.name for p in missing)
+
+    # npm's version endpoint can be live before its install index and tarball.
+    index = lookup("https://registry.npmjs.org/@bokeh%2fcontour")
+    if not index or version not in index["versions"]:
+        return f"npm install index is missing {version}"
+
+    origins = (
+        "https://static.crates.io/",
+        "https://registry.npmjs.org/",
+        "https://files.pythonhosted.org/",
+    )
+    for path, url in downloads.items():
+        if path in verified:
+            continue
+        require(
+            url and url.startswith(origins), f"Unexpected download URL for {path.name}"
+        )
+        data = fetch(url)
+        if data is None:
+            return f"Download unavailable: {path.name}"
+        require(data == path.read_bytes(), f"Download differs for {path.name}")
+        verified.add(path)
+    return None
+
+
+def verify_published(dist, version, digest):
+    """Wait for public metadata and downloads. Never retry a checksum mismatch."""
+    verified = set()
+    retries = 20
+    for attempt in range(retries + 1):
+        try:
+            problem = verify_downloads(dist, version, digest, verified)
+            if problem is None:
+                print(f"Verified {len(verified)} public downloads for {version}")
+                return
+        except HTTPError as error:
+            if error.code not in (408, 429) and error.code < 500:
+                raise
+            problem = str(error)
+        except (URLError, TimeoutError) as error:
+            problem = str(error)
+        if attempt == retries:
+            raise TimeoutError(problem)
+        print(f"{problem}. Retrying in 30 seconds.", flush=True)
+        time.sleep(30)
 
 
 def main():
@@ -258,6 +337,11 @@ def main():
         metavar="MANIFEST_DIGEST",
         help="List missing uploads after verifying SHA256SUMS",
     )
+    mode.add_argument(
+        "--verify-published",
+        metavar="MANIFEST_DIGEST",
+        help="Check public downloads against the approved distributions",
+    )
     parser.add_argument(
         "--local",
         action="store_true",
@@ -265,8 +349,12 @@ def main():
     )
     args = parser.parse_args()
     version = release_version()
-    if args.pending is not None:
-        require(not args.local, "A local rehearsal is never a release")
+    require(
+        not args.local or args.wasm is not None, "A local rehearsal is never a release"
+    )
+    if args.verify_published is not None:
+        verify_published(args.dist, version, args.verify_published)
+    elif args.pending is not None:
         for path in pending(args.dist, version, args.pending):
             print(path)
     else:

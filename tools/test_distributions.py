@@ -125,6 +125,66 @@ def test_only_not_found_means_absent(monkeypatch, code):
         assert exc.value.code == code
 
 
+@pytest.fixture
+def public_files(dist, monkeypatch):
+    digest = hashlib.sha256(release.checksums(dist)).hexdigest()
+    entries = {
+        name: (
+            hashlib.sha256((dist / name).read_bytes()).hexdigest(),
+            "https://files.pythonhosted.org/" + name,
+        )
+        for name in ARCHIVES
+    }
+    npm = base64.b64encode(hashlib.sha512((dist / NPM).read_bytes()).digest()).decode()
+    entries[NPM] = ("sha512-" + npm, "https://registry.npmjs.org/" + NPM)
+    monkeypatch.setattr(release, "published_files", lambda version: entries)
+    monkeypatch.setattr(release, "lookup", lambda url: {"versions": {VERSION: {}}})
+    monkeypatch.setattr(release, "fetch", lambda url: url.rsplit("/", 1)[1].encode())
+    return dist, VERSION, digest
+
+
+def test_registry_propagation(public_files, monkeypatch):
+    waits = []
+    monkeypatch.setattr(release.time, "sleep", waits.append)
+    index = iter((None, {"versions": {}}, {"versions": {VERSION: {}}}))
+    monkeypatch.setattr(
+        release, "lookup", lambda url: next(index, {"versions": {VERSION: {}}})
+    )
+    attempts = []
+
+    def fetch(url):
+        name = url.rsplit("/", 1)[1]
+        attempts.append(name)
+        if name == NPM:
+            if attempts.count(NPM) == 1:
+                raise HTTPError(url, 503, "unavailable", {}, None)
+            if attempts.count(NPM) == 2:
+                return None
+        return name.encode()
+
+    monkeypatch.setattr(release, "fetch", fetch)
+    release.verify_published(*public_files)
+    assert waits == [30] * 4
+    assert attempts.count(CRATE) == 1
+    assert set(attempts) == set(ARCHIVES)
+
+
+def test_download_mismatch_stops_immediately(public_files, monkeypatch):
+    monkeypatch.setattr(release.time, "sleep", lambda delay: pytest.fail("retry"))
+    monkeypatch.setattr(release, "fetch", lambda url: b"different")
+    with pytest.raises(ValueError, match="Download differs"):
+        release.verify_published(*public_files)
+
+
+def test_missing_publication_times_out(public_files, monkeypatch):
+    waits = []
+    monkeypatch.setattr(release.time, "sleep", waits.append)
+    monkeypatch.setattr(release, "published_files", lambda version: {})
+    with pytest.raises(TimeoutError, match="Missing registry entries"):
+        release.verify_published(*public_files)
+    assert waits == [30] * 20
+
+
 def test_notes_for_rehearsal_and_stable_tag(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "releases" / f"{VERSION}.md"
