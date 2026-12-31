@@ -237,6 +237,14 @@ The command writes Markdown to standard output. It skips changes already linked 
 
 ### Prepare the versioned notes
 
+From the repository root, run the [version helper](tools/bump_version.py) with the new stable version and an opening paragraph.
+
+```sh
+python3 tools/bump_version.py 0.1.1 --summary "The package guides now link to two interactive examples."
+```
+
+This updates the kernel, Python adapter, Python package, npm package, both lockfiles and the README dependency example. It creates an `Unreleased` note. If you already wrote `releases/0.1.1.md`, omit `--summary` to preserve it. Review the diff and add any curated changes from the draft. The command leaves Git history and tags alone.
+
 Keep one Markdown file per stable version in [releases/](releases/). Follow the [0.1.0 example](releases/0.1.0.md). Start with `# Bokeh Contour X.Y.Z`, then a separate paragraph containing `Unreleased` or the release date in `YYYY-MM-DD` format. Write one short summary paragraph before the details. Use absolute links to the guide so the note also works on GitHub.
 
 The site uses the summary in [Release history](https://contour.bokeh.org/releases/) and renders the complete note on its own page. HTML and Markdown copies come from the same file. A stable GitHub release reads that file at the tagged commit. Only release candidates use GitHub's generated notes.
@@ -257,7 +265,7 @@ Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow fil
 
 ### Rehearse and publish
 
-1. Update the package versions, lockfiles and installation examples together. Finalize the [versioned notes](#prepare-the-versioned-notes) and replace `Unreleased` with the release date before tagging. Run the [local rehearsal](#prepare-a-release-candidate).
+1. [Prepare the version and notes](#prepare-the-versioned-notes). Replace `Unreleased` with the release date before tagging. Commit the changes and run the [local rehearsal](#prepare-a-release-candidate).
 2. Run [Release](.github/workflows/release.yml) manually on the candidate commit for a hosted rehearsal. It runs the shared checks, builds all nine wheels, checks the 12 distributions and runs the three registry clients in dry-run mode. Manual runs stop before approval, publication and deployment. Artifacts expire after 14 days.
 3. To publish, push a new stable tag such as `v0.1.0` on the reviewed commit. Check the tag, commit, distribution checksums and workflow results before approving the environment. A release candidate tag such as `v0.2.0-rc.1` publishes only a GitHub prerelease with the WebAssembly ZIP.
 4. The registry job verifies the tag, artifact manifest and any existing uploads. It compares Cargo's rebuilt crate with the tested archive before publishing. It uploads the tested npm tarball and Python files directly. The GitHub release uses the release notes from the tag and includes the verified `bokeh-contour-0.1.0-wasm.zip` and `bokeh-contour-0.1.0-docs.zip`. The final job [deploys the documentation](#github-pages).

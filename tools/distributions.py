@@ -50,14 +50,20 @@ def check_notes(version, *, publishing):
         )
 
 
+def version_parts(version):
+    require(
+        re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version),
+        "Expected a stable release version",
+    )
+    return tuple(map(int, version.split(".")))
+
+
 def release_version():
     version = tomllib.loads(Path("rust/Cargo.toml").read_text())["package"]["version"]
     tagged = os.environ.get("GITHUB_REF_TYPE") == "tag"
     if tagged:
         require(os.environ["GITHUB_REF_NAME"] == "v" + version, "Tag version mismatch")
-    require(
-        re.fullmatch(r"\d+\.\d+\.\d+", version), "Expected a stable release version"
-    )
+    version_parts(version)
     check_notes(version, publishing=tagged)
     lock = json.loads(Path("typescript/package-lock.json").read_text())
     require(
