@@ -117,6 +117,25 @@ def test_holes_and_masked_integer_samples(threads):
     np.testing.assert_array_equal(areas, (24, -2, -2))
 
 
+@worker_counts(2)
+@pytest.mark.parametrize("copy_inputs", (False, True))
+def test_masked_rows_match_a_stacked_field(threads, copy_inputs):
+    row = np.ma.array([0, 1], mask=[True, False])
+    with square(threads=threads) as grid:
+        for rows in ([row, [0, 1]], ((0, 1), row)):
+            expected = grid.contours(np.ma.stack(rows), CUTS)
+            same(grid.contours(rows, CUTS, copy_inputs=copy_inputs), expected)
+
+
+def test_masked_rows_are_invalid_outside_samples():
+    row = np.ma.array([0, 1], mask=[True, False])
+    with pytest.raises(ValueError, match="Only z"):
+        Engine.grid([(0, 1), row], (0, 1))
+    face = np.ma.array([0, 1, 2], mask=[False, False, True])
+    with pytest.raises(ValueError, match="Only z"):
+        Engine.triangulation((0, 1, 0), (0, 0, 1), [face])
+
+
 @worker_counts(4)
 def test_supplied_faces_and_mask_are_copied(threads):
     x, y = (0, 2, 0, 3), (0, 0, 1, 2)

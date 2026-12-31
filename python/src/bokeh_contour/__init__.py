@@ -9,7 +9,7 @@ from math import prod
 from operator import index
 from threading import Lock
 from types import TracebackType
-from typing import Any, Literal, NamedTuple, Protocol, Self, TypeAlias, cast
+from typing import Any, Literal, NamedTuple, Protocol, Self, TypeAlias, TypeGuard, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -58,9 +58,17 @@ class Output(NamedTuple):
     bands: Offsets
 
 
+def _is_sequence(values: ArrayLike) -> TypeGuard[Sequence[ArrayLike]]:
+    return isinstance(values, (list, tuple))
+
+
 def _numeric(
     values: ArrayLike, kinds: str = "iuf", *, samples: bool = False
 ) -> NDArray[np.generic]:
+    # A sequence has no mask of its own. Preserve its rows' masks before
+    # np.asarray discards them, then apply the same rules as for a single array.
+    if _is_sequence(values) and any(map(np.ma.isMaskedArray, values)):
+        values = np.ma.stack(values)
     array = np.asarray(values)
     if array.dtype.kind not in kinds:
         raise TypeError("Invalid numeric input type")
