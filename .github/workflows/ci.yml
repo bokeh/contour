@@ -125,6 +125,19 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Test the installed Python wheel and native ABI
         run: sh tools/test-python.sh '${{ matrix.python }}'
+      - name: Measure Rust ctypes coverage
+        if: matrix.python == '3.14'
+        run: |
+          rustup component add llvm-tools-preview
+          python3 tools/ctypes_coverage.py
+      - name: Upload ctypes coverage report and source
+        if: matrix.python == '3.14'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-ctypes-${{ github.sha }}
+          path: target/coverage/ctypes/
+          if-no-files-found: error
+          retention-days: 14
 
   typing:
     name: Python types
