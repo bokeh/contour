@@ -131,6 +131,19 @@ fn collinear_ring_is_discarded() {
     assert!(polygons(&p, vec![vec![0, 1, 2, 0]]).unwrap().is_empty());
 }
 
+#[test]
+fn tiny_collinear_ring_is_distinct_from_area_underflow() {
+    // Both rings span the same box, whose area rounds to zero.
+    let side = 2_f64.powi(-540);
+    let mid = side / 2.;
+    let p = vertices([[0., 0.], [mid, mid], [side, side], [0., side]]);
+    assert!(polygons(&p, vec![vec![0, 1, 2, 0]]).unwrap().is_empty());
+    assert!(matches!(
+        polygons(&p, vec![vec![0, 2, 3, 0]]),
+        Err(Error::DegenerateCell)
+    ));
+}
+
 fn square(points: &mut Points, x: f64, y: f64, size: f64) -> Path {
     let i = points.len() as u32;
     points

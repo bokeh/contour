@@ -215,6 +215,39 @@ mod tests {
     }
 
     #[test]
+    fn invalid_triangulation_leaves_the_handle_empty() {
+        let inputs = [
+            Buffer::view(&[0.0_f64, 1., 0.]),
+            Buffer::view(&[0.0_f64, 1.]),
+            Buffer::view(&[[0_u32, 1, 2]]),
+            Buffer::view::<u8>(&[]),
+        ];
+        let mut handle = std::ptr::null_mut();
+        // SAFETY: The arrays are static and the handle slot is writable.
+        // The coordinate lengths disagree, but each descriptor is valid.
+        let status = unsafe { contour_create(0, 0, &inputs, 100, 100, 2, &mut handle) };
+        assert_eq!(status, Error::InvalidShape.code());
+        assert!(handle.is_null());
+    }
+
+    #[test]
+    fn invalid_layer_flags_allow_a_valid_retry() {
+        let mut engine = Engine::grid(2, 2, vec![0., 1.], vec![0., 1.]).unwrap();
+        let inputs = [
+            Buffer::view(&[0.0_f64, 1., 0., 1.]),
+            Buffer::view(&[0.25_f64, 0.75]),
+        ];
+        let mut out = std::mem::MaybeUninit::uninit();
+        // SAFETY: The inputs are static, each call borrows the engine exclusively,
+        // and the output slots are writable and never read across calls.
+        let mut run = |flags| unsafe { contour_run(&mut engine, &inputs, flags, out.as_mut_ptr()) };
+        for flags in [0, 4, -1] {
+            assert_eq!(run(flags), Error::InvalidLevels.code());
+        }
+        assert_eq!(run(3), 0);
+    }
+
+    #[test]
     fn distinguishes_panics_from_recoverable_errors() {
         assert_eq!(status(|| Err(Error::VertexLimit)), -9);
         assert_eq!(status(|| panic!("test panic")), -127);
