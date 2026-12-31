@@ -30,11 +30,37 @@ impl Shell {
     }
 }
 
-fn probe(points: &Points, hole: &[u32]) -> Point {
-    // Either endpoint could be the single point where the hole touches its exterior.
-    let a = points[hole[0]];
-    let b = points[hole[1]];
-    [a[0].midpoint(b[0]), a[1].midpoint(b[1])]
+fn probe(points: &Points, hole: &[u32]) -> Option<Point> {
+    // A midpoint can round onto the shell in just one coordinate, even
+    // when it differs from both endpoints. Try another edge in that case.
+    for edge in hole.windows(2) {
+        let a = points[edge[0]];
+        let b = points[edge[1]];
+        let mid = [a[0].midpoint(b[0]), a[1].midpoint(b[1])];
+        if (0..2).all(|k| a[k] == b[k] || (mid[k] != a[k] && mid[k] != b[k])) {
+            return Some(mid);
+        }
+    }
+    None
+}
+
+// On sloping edges the ray intersection itself can round onto the
+// midpoint. Check original ring vertices before reporting an orphan.
+// Two must agree because one can be a point of contact. Limit the
+// retries even for large rings without a valid parent.
+fn retry_parent(points: &Points, shells: &[Shell], hole: &[u32]) -> Option<usize> {
+    let vertices = &hole[..hole.len() - 1];
+    shells.iter().position(|shell| {
+        vertices
+            .iter()
+            .take(4)
+            .filter(|&&i| {
+                let [x, y] = points[i];
+                shell.contains(points, x, y)
+            })
+            .nth(1)
+            .is_some()
+    })
 }
 
 // For a handful of rays a direct scan costs less than building or searching the index.
@@ -59,11 +85,12 @@ fn next_probe(next: &mut [usize], mut i: usize) -> usize {
 // horizontal rays in its bounding box, then visit just the rays each
 // edge spans. Keep the original indices for emitting holes in input order.
 fn indexed_parents(points: &Points, shells: &[Shell], holes: &[(Path, f64)]) -> Vec<Option<usize>> {
-    let mut probes: Vec<_> = holes
-        .iter()
-        .enumerate()
-        .map(|(i, (ring, _))| (probe(points, ring), i))
-        .collect();
+    let mut probes = Vec::with_capacity(holes.len());
+    for (i, (ring, _)) in holes.iter().enumerate() {
+        if let Some(p) = probe(points, ring) {
+            probes.push((p, i));
+        }
+    }
     probes.sort_unstable_by(|(a, _), (b, _)| a[1].total_cmp(&b[1]));
     let mut parents = vec![None; holes.len()];
     let mut remaining = probes.len();
@@ -212,11 +239,10 @@ pub(super) fn polygons(points: &Points, rings: Vec<Path>) -> Result<Vec<Shell>> 
         for (i, (hole, area)) in holes.into_iter().enumerate() {
             let parent = match &parents {
                 Some(parents) => parents[i],
-                None => {
-                    let [x, y] = probe(points, &hole);
-                    shells.iter().position(|s| s.contains(points, x, y))
-                }
-            };
+                None => probe(points, &hole)
+                    .and_then(|[x, y]| shells.iter().position(|s| s.contains(points, x, y))),
+            }
+            .or_else(|| retry_parent(points, &shells, &hole));
             if let Some(parent) = parent {
                 shells[parent].rings.push(hole);
             } else if !unresolved_winding(points, &hole, area) {
