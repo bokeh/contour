@@ -182,6 +182,8 @@ To update Bokeh, copy `contour.wasm` and `contour.wasm.json` together, rebuild B
 
 The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual requests. The [Release workflow](.github/workflows/release.yml) calls CI and asks it to save the Rust crate and npm package as build artifacts. Rust, Python, Contour Lab and lint start alongside the WebAssembly build. TypeScript, WebAssembly, documentation and bundle checks use the shared build artifact.
 
+`main` requires the `CI passed` check. When you add a job to CI, include its ID in the `needs` list for `passed`. Matrix entries are covered automatically. The separate [Python wheels workflow](.github/workflows/wheels.yml) runs only for relevant changes on pull requests, so it stays outside this check.
+
 | Suite | Versions and platforms |
 | --- | --- |
 | Native kernel and private ctypes ABI | Latest stable Rust on Linux, macOS and Windows |

@@ -357,3 +357,17 @@ jobs:
             target/bundle/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+
+  passed:
+    name: CI passed
+    needs: [build, rust, python, typing, typescript, wasm, desktop, lint, documentation, packaging]
+    # A skipped required check can allow a merge, so evaluate unsuccessful runs too.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every CI job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'unique == ["success"]' <<< "$RESULTS"
