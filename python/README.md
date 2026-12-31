@@ -2,6 +2,10 @@
 
 Compute isolines and filled bands on grids and triangle meshes. Python calls the Rust library through `ctypes` and returns NumPy arrays. A wheel requires Python 3.11 or later and NumPy 2 or later.
 
+| Thermal plate · Marching triangles | Wave interference · Marching squares |
+| --- | --- |
+| [![Temperature bands around a bore in a triangular mesh](https://contour.bokeh.org/screenshots/thermal-plate.webp)](https://contour.bokeh.org/webassembly-demo/?scene=plate) | [![Contour bands from two wave sources on a grid](https://contour.bokeh.org/screenshots/wave-interference.webp)](https://contour.bokeh.org/webassembly-demo/?scene=waves) |
+
 ## Install
 
 ```sh

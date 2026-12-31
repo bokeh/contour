@@ -2,6 +2,14 @@
 
 Compute isolines and filled bands in JavaScript or TypeScript. The ES module embeds the Rust WebAssembly kernel. It runs synchronously in modern browsers, workers and Node.js with no runtime dependencies or external asset requests.
 
+<!-- package demos -->
+
+| Thermal plate · Marching triangles | Wave interference · Marching squares |
+| --- | --- |
+| [![Temperature bands around a bore in a triangular mesh](https://contour.bokeh.org/screenshots/thermal-plate.webp)](https://contour.bokeh.org/webassembly-demo/?scene=plate) | [![Contour bands from two wave sources on a grid](https://contour.bokeh.org/screenshots/wave-interference.webp)](https://contour.bokeh.org/webassembly-demo/?scene=waves) |
+
+<!-- end package demos -->
+
 The declarations require TypeScript 5.7 or later. JavaScript callers do not need TypeScript. See the [TypeScript API reference](https://contour.bokeh.org/typescript-api/) for signatures, input shapes and return types.
 
 ## Install
