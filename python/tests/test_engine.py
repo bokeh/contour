@@ -272,13 +272,52 @@ def test_pyodide_rejects_threads_at_construction():
         Engine.triangulation((0, 1, 0), (0, 0, 1), ((0, 1, 2),), threads=2)
 
 
+@pytest.mark.parametrize(
+    "x,y",
+    (
+        (0, (0, 1)),
+        ((0, 1), np.zeros((2, 2, 1))),
+        ((0, 1), ((0, 0, 0), (1, 1, 1))),
+    ),
+)
+def test_invalid_grid_shape(x, y):
+    with pytest.raises(ContourError) as error:
+        Engine.grid(x, y)
+    assert error.value.code == -8
+
+
+def test_oversized_grid_is_rejected_before_worker_creation(monkeypatch):
+    def unexpected_worker(*args):
+        pytest.fail("Oversized grid reached the native adapter")
+
+    monkeypatch.setattr("bokeh_contour.native.NativeWorker", unexpected_worker)
+    # Two small axes imply 2**32 vertices without allocating the field.
+    axis = np.arange(2**16, dtype=np.float64)
+    with pytest.raises(ContourError) as error:
+        Engine.grid(axis, axis)
+    assert error.value.code == -8
+
+
+@pytest.mark.parametrize(
+    "x,y,faces",
+    (
+        (((0, 1, 0),), ((0, 0, 1),), ((0, 1, 2),)),
+        ((0, 1, 0), (0, 1), ((0, 1, 2),)),
+        ((0, 1, 0), (0, 0, 1), (0, 1, 2)),
+        ((0, 1, 0), (0, 0, 1), ((0, 1),)),
+    ),
+)
+def test_invalid_triangulation_shape(x, y, faces):
+    with pytest.raises(ContourError) as error:
+        Engine.triangulation(x, y, faces)
+    assert error.value.code == -8
+
+
 def test_invalid_mesh_and_input():
     with pytest.raises(ValueError):
         square(threads=0)
     with pytest.raises(ValueError):
         square(limits=Limits(max_edges=2**32))
-    with pytest.raises(ContourError):
-        Engine.grid((0, 1), ((0, 0, 0), (1, 1, 1)))
     with square() as g, pytest.raises(ContourError):
         g.contours((0, 1, 0, 1), CUTS)
     for index in (-1, 3, 2**32):
