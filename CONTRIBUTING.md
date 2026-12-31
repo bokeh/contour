@@ -249,9 +249,11 @@ Create the `release` and `github-pages` environments. In each, choose **Selected
 
 Set `bokeh/release-manager` as the required reviewer for `release`. The team needs Read access to the repository. The stable release workflow checks for reviewers before it requests approval.
 
-Configure a [pending PyPI publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for `bokeh-contour`, repository `bokeh/contour`, workflow `release.yml` and environment `release`. Use the same repository, workflow and environment for subsequent trusted publishing on crates.io and npm.
+Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow filename `release.yml`, environment `release`. The publish job exchanges its GitHub identity for short-lived credentials. It needs no stored registry tokens.
 
-For the first release only, put short-lived credentials in the **release environment**. Use `CRATES_IO_BOOTSTRAP_TOKEN` with permission to create `bokeh-contour` and `NPM_BOOTSTRAP_TOKEN` with publish access to the `@bokeh` scope and permission for unattended publishing. Verify the organization permits public packages. After creating the packages, revoke both tokens, delete the secrets and configure [crates.io](https://crates.io/docs/trusted-publishing/) and [npm](https://docs.npmjs.com/trusted-publishers/) trusted publishing. Later versions use OIDC for all three registries.
+- **[crates.io](https://crates.io/docs/trusted-publishing/)** — Configure the GitHub publisher for `bokeh-contour`. Enable trusted publishing only.
+- **[npm](https://docs.npmjs.com/trusted-publishers/)** — Add the publisher to `@bokeh/contour` shortly before the next release. Enable direct `npm publish` and leave dist-tag management off. A new configuration expires if it has no successful publish within two days. Use GitHub-hosted runners and npm 11.5.1 or later. Require two-factor authentication and disallow traditional tokens.
+- **[PyPI](https://docs.pypi.org/trusted-publishers/)** — The pending publisher became permanent when 0.1.0 shipped. Keep it bound to the same workflow and environment.
 
 ### Rehearse and publish
 
