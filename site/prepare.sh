@@ -13,8 +13,9 @@ cp LICENSE.txt site/src/contour.svg site/public/
 # Reuse the package documentation, replacing the heading with Starlight frontmatter.
 guide_page() {
     printf '%s\n' '---' "title: $1" '---'
-    # Keep links between guide pages on the current preview or deployment.
-    sed -e '1d' -e 's|](https://contour\.bokeh\.org/|](../|g' "$2"
+    # The TypeScript guide already opens with its own interactive example.
+    sed -e '1d' -e '/<!-- package demos -->/,/<!-- end package demos -->/d' \
+        -e 's|](https://contour\.bokeh\.org/|](../|g' "$2"
 }
 guide_page "WebAssembly interface" wasm/ABI.md > site/src/content/docs/abi.md
 guide_page "TypeScript" typescript/README.md > site/src/content/docs/typescript.md
