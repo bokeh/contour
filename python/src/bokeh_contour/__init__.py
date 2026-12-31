@@ -30,6 +30,10 @@ class ContourError(ValueError):
         self.code = code
         super().__init__(errors.MESSAGES.get(code, f"Contour kernel error {code}"))
 
+    def __reduce__(self) -> tuple[type[Self], tuple[int], dict[str, Any]]:
+        # BaseException would pass the formatted message back as the code.
+        return type(self), (self.code,), self.__dict__
+
 
 class Limits(NamedTuple):
     """Threshold and output limits per call, intermediate edge limit per worker."""
