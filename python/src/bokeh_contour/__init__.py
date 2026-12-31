@@ -66,13 +66,25 @@ def _is_sequence(values: ArrayLike) -> TypeGuard[Sequence[ArrayLike]]:
     return isinstance(values, (list, tuple))
 
 
+def _masked_rows(values: Sequence[ArrayLike]) -> Sequence[ArrayLike]:
+    # Stack from the inside out. NumPy would otherwise try to turn a
+    # masked integer inside a row into a Python int before seeing its mask.
+    rows = None
+    for i, row in enumerate(values):
+        if _is_sequence(row) and any(map(np.ma.isMaskedArray, row)):
+            if rows is None:
+                rows = list(values)
+            rows[i] = np.ma.stack(row)
+    return values if rows is None else rows
+
+
 def _numeric(
     values: ArrayLike, kinds: str = "iuf", *, samples: bool = False
 ) -> NDArray[np.generic]:
-    # A sequence has no mask of its own. Preserve its rows' masks before
-    # np.asarray discards them, then apply the same rules as for a single array.
-    if _is_sequence(values) and any(map(np.ma.isMaskedArray, values)):
-        values = np.ma.stack(values)
+    if _is_sequence(values):
+        rows = _masked_rows(values)
+        if any(map(np.ma.isMaskedArray, rows)):
+            values = np.ma.stack(rows)
     array = np.asarray(values)
     if array.dtype.kind not in kinds:
         raise TypeError("Invalid numeric input type")

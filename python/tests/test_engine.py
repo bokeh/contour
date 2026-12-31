@@ -129,6 +129,26 @@ def test_masked_rows_match_a_stacked_field(threads, copy_inputs):
             same(grid.contours(rows, CUTS, copy_inputs=copy_inputs), expected)
 
 
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("copy_inputs", (False, True))
+@pytest.mark.parametrize("missing", (np.ma.array(1, mask=True), np.ma.masked))
+def test_masked_scalars_match_a_masked_grid(missing, copy_inputs):
+    field = np.ma.array(FIELD, mask=((False, True), (False, False)))
+    with square() as grid:
+        expected = grid.contours(field, CUTS)
+        for rows in ([[0, missing], [0, 1]], ((0, missing), (0, 1))):
+            same(grid.contours(rows, CUTS, copy_inputs=copy_inputs), expected)
+
+
+def test_masked_rows_and_individual_samples_can_be_mixed():
+    row = np.ma.array([0, 1], mask=[True, False])
+    rows = [row, [0, np.ma.array(1, mask=True)]]
+    with square() as grid:
+        same(grid.contours(rows, CUTS), grid.contours([[np.nan, 1], [0, np.nan]], CUTS))
+    with pytest.raises(ValueError, match="Only z"):
+        Engine.grid([[0, np.ma.array(1, mask=True)], [0, 1]], (0, 1))
+
+
 def test_masked_rows_are_invalid_outside_samples():
     row = np.ma.array([0, 1], mask=[True, False])
     with pytest.raises(ValueError, match="Only z"):
