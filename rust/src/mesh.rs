@@ -211,20 +211,31 @@ fn interpolate(a: f64, b: f64, wa: f64, wb: f64) -> f64 {
     }
 }
 
-// Preserve small residuals when opposite large corners cancel.
-fn compensated_sum(values: [f64; 4]) -> f64 {
-    let mut sum: f64 = 0.;
-    let mut correction = 0.;
-    for value in values {
-        let next = sum + value;
-        correction += if sum.abs() >= value.abs() {
-            (sum - next) + value
-        } else {
-            (value - next) + sum
-        };
-        sum = next;
+// Store nonoverlapping partial sums from smallest to largest. A single
+// correction can itself lose the deciding term when large corners cancel.
+fn compensated_sum<const N: usize>(mut values: [f64; N]) -> f64 {
+    let mut len = 0;
+    for i in 0..N {
+        let mut x = values[i];
+        let mut kept = 0;
+        for j in 0..len {
+            let mut y = values[j];
+            if x.abs() < y.abs() {
+                std::mem::swap(&mut x, &mut y);
+            }
+            // FastTwoSum recovers the exact rounding error when |x| >= |y|.
+            let sum = x + y;
+            let error = (x - sum) + y;
+            if error != 0. {
+                values[kept] = error;
+                kept += 1;
+            }
+            x = sum;
+        }
+        values[kept] = x;
+        len = kept + 1;
     }
-    sum + correction
+    values[..len].iter().sum()
 }
 
 fn grid_corners(k: usize, nx: usize) -> [usize; 4] {
@@ -644,8 +655,9 @@ impl Mesh {
                 };
                 // A cut triangle has two hits. In a quad with four hits, connect
                 // the high regions only if the corner mean exceeds the level.
-                // Sum differences to retain near ties and subnormal values.
-                // Scale only extreme values to keep every partial sum finite.
+                // Include -4h in the compensated sum. Subtracting h at each
+                // corner can round away the level or turn a tie into a gap.
+                // Scale before multiplying by four to keep extreme values finite.
                 // See ContourPy
                 // https://contourpy.readthedocs.io/en/latest/description.html#overview
                 // A bilinear saddle test can pair differently (Nielson and Hamann,
@@ -665,8 +677,8 @@ impl Mesh {
                 } else {
                     1.
                 };
-                let above =
-                    compensated_sum(v.map(|idx| field.z[idx as usize] * scale - h * scale)) > 0.;
+                let [a0, a1, a2, a3] = v.map(|idx| field.z[idx as usize] * scale);
+                let above = compensated_sum([a0, a1, a2, a3, -4. * scale * h]) > 0.;
                 if above {
                     connect(a, b);
                     connect(c, d);

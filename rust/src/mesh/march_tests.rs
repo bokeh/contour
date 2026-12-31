@@ -108,6 +108,47 @@ fn saddle_connectivity_follows_the_cell_mean_and_ties_go_low() {
 }
 
 #[test]
+fn saddle_ties_at_nonzero_levels_survive_a_change_of_units() {
+    for (a, b, level) in [
+        (0.7, 1.7, 0.6),
+        (7., 17., 6.),
+        (f64::MAX, f64::MAX, f64::MAX / 2.),
+    ] {
+        for z in [
+            [a, 0., 0., b],
+            [0., a, b, 0.],
+            [b, 0., 0., a],
+            [0., b, a, 0.],
+        ] {
+            for (h, below) in [(level.next_down(), 2), (level, 1), (level.next_up(), 1)] {
+                let e = solve(grid(2, &z, &[NEG, h, INF]));
+                assert_eq!(e.output.bands, [0, below, 3], "z={z:?}, h={h}");
+            }
+        }
+    }
+}
+
+#[test]
+fn saddle_keeps_small_residuals_when_opposite_extremes_cancel() {
+    // The large corners cancel and 0.1 is exactly four times the level.
+    // Only the remaining corner decides which side connects.
+    let z = [0.1, 1e-20, -1e20, 1e20];
+    let e = solve(grid(2, &z, &[NEG, 0.025, INF]));
+    assert_eq!(e.output.bands, [0, 2, 3]);
+}
+
+#[test]
+fn saddle_preserves_a_level_much_smaller_than_the_corners() {
+    let z = [1., -1., -1., 1.];
+    let e = solve(grid(2, &z, &[NEG, -1e-17, INF]));
+    assert_eq!(e.output.bands, [0, 2, 3]);
+    assert_eq!(
+        sides(&e, &[[0.5, 0.], [1., 0.5], [0.5, 1.], [0., 0.5]]),
+        [(0, 1), (2, 3)]
+    );
+}
+
+#[test]
 fn a_saddle_mean_above_the_level_does_not_round_to_a_tie() {
     for (low, high) in [(0., f64::from_bits(1)), (1., 1_f64.next_up())] {
         let e = solve(grid(2, &[high, low, low, high], &[low]));
