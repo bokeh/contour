@@ -62,7 +62,7 @@ pre-commit install --install-hooks --allow-missing-config
 
 The [configuration](.pre-commit-config.yaml) checks staged files for whitespace, line endings, merge conflicts and malformed JSON, TOML or YAML. It runs Ruff for Python and workspace Rustfmt when Rust files change. Review and stage any automatic whitespace fixes before retrying the commit.
 
-Before a push, the hooks run `sh tools/lint.sh` and the release validation tests. Install the development tools above and Python 3.11 or newer. Pre-commit installs pytest in an isolated environment. Run either stage manually from the repository root.
+Before a push, the hooks run `sh tools/lint.sh` and the release validation tests. Install the development tools above, jq and Python 3.11 or newer. Pre-commit installs pytest in an isolated environment. Run either stage manually from the repository root.
 
 ```sh
 pre-commit run --all-files --hook-stage pre-commit
@@ -255,7 +255,7 @@ The site uses the summary in [Release history](https://contour.bokeh.org/release
 
 Create the `release` and `github-pages` environments. In each, choose **Selected branches and tags**, add a single **Tag** rule for `v[0-9]*.[0-9]*.[0-9]*` and leave the branch list empty. The [Release workflow](.github/workflows/release.yml) filters tag pushes more strictly. It accepts only `vMAJOR.MINOR.PATCH` and `vMAJOR.MINOR.PATCH-rc.N` with numeric components.
 
-Set `bokeh/release-manager` as the required reviewer for `release`. The team needs Read access to the repository. The stable release workflow checks for reviewers before it requests approval.
+Set `bokeh/release-manager` as the sole required reviewer for `release`. The team needs Read access to the repository. The workflow checks the ref and reviewer list before requesting approval and again before uploading.
 
 Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow filename `release.yml`, environment `release`. The publish job exchanges its GitHub identity for short-lived credentials. It needs no stored registry tokens.
 
@@ -266,7 +266,7 @@ Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow fil
 ### Rehearse and publish
 
 1. [Prepare the version and notes](#prepare-the-versioned-notes). Replace `Unreleased` with the release date before tagging. Commit the changes and run the [local rehearsal](#prepare-a-release-candidate).
-2. Run [Release](.github/workflows/release.yml) manually on the candidate commit for a hosted rehearsal. It runs the shared checks, builds all nine wheels, checks the 12 distributions and runs the three registry clients in dry-run mode. Manual runs stop before approval, publication and deployment. Artifacts expire after 14 days.
+2. Run [Release](.github/workflows/release.yml) manually on the candidate branch for a hosted rehearsal. It checks the branch commit, resolves the latest stable tag and verifies the approval gate. It runs the shared checks, builds all nine wheels, checks the 12 distributions and runs the three registry clients in dry-run mode. The rehearsal stops before approval, publication and deployment. It cannot exercise registry authentication. Artifacts expire after 14 days.
 3. To publish, push a new stable tag such as `v0.1.0` on the reviewed commit. Check the tag, commit, distribution checksums and workflow results before approving the environment. A release candidate tag such as `v0.2.0-rc.1` publishes only a GitHub prerelease with the WebAssembly ZIP.
 4. The registry job verifies the tag, artifact manifest and any existing uploads. It compares Cargo's rebuilt crate with the tested archive before publishing. It uploads the tested npm tarball and Python files directly. The GitHub release uses the release notes from the tag and includes the verified `bokeh-contour-0.1.0-wasm.zip` and `bokeh-contour-0.1.0-docs.zip`. The final job [deploys the documentation](#github-pages).
 5. Verify the published versions, install each package in a fresh project and check the live documentation.

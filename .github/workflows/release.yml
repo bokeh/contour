@@ -73,13 +73,11 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
-      - name: Require release reviewers before requesting approval
-        if: github.event_name == 'push' && github.repository == 'bokeh/contour'
+      - name: Verify the release ref and approval gate
+        if: github.repository == 'bokeh/contour'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/environments/release" |
-            jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length > 0))'
+        run: sh tools/check-release.sh
 
   registries:
     name: Publish packages
@@ -110,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MANIFEST: ${{ needs.candidate.outputs.manifest }}
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$GITHUB_SHA"
+          sh tools/check-release.sh
           python3 tools/distributions.py dist --pending "$MANIFEST" > pending
           if grep -q '\.crate$' pending; then
             # Cargo repackages the checkout. Confirm it produces the archive tested on Rust 1.88.
