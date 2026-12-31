@@ -1,3 +1,5 @@
+import copy
+import pickle
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
@@ -258,6 +260,24 @@ def test_unknown_error_preserves_code():
     error = ContourError(-999)
     assert error.code == -999
     assert str(error) == "Contour kernel error -999"
+
+
+def pickle_round_trip(error):
+    return pickle.loads(pickle.dumps(error))
+
+
+@pytest.mark.parametrize("code", (-7, -999))
+@pytest.mark.parametrize("restore", (copy.copy, copy.deepcopy, pickle_round_trip))
+def test_contour_error_round_trip(code, restore):
+    error = ContourError(code)
+    error.add_note("While contouring frame 3")
+    restored = error
+    for _ in range(2):
+        restored = restore(restored)
+        assert type(restored) is ContourError
+        assert restored.code == code
+        assert restored.args == error.args
+        assert restored.__notes__ == error.__notes__
 
 
 def test_native_only_api():
