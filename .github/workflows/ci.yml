@@ -124,7 +124,15 @@ jobs:
           .venv/bin/python -m pip install uv==0.13.4
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Test the installed Python wheel and native ABI
-        run: sh tools/test-python.sh '${{ matrix.python }}'
+        run: sh tools/test-python.sh '${{ matrix.python }}' ${{ matrix.python == '3.14' && '--coverage' || '' }}
+      - name: Upload Python coverage report and source
+        if: matrix.python == '3.14'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-python-${{ github.sha }}
+          path: target/coverage/python/
+          if-no-files-found: error
+          retention-days: 14
       - name: Measure Rust ctypes coverage
         if: matrix.python == '3.14'
         run: |

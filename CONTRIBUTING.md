@@ -196,7 +196,7 @@ The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `ma
 
 Run `sh tools/test.sh --no-desktop` to reproduce the WebAssembly suite or use the [desktop test command](#examples-and-demos) for Contour Lab. Without arguments, `sh tools/test.sh` runs both. The WebAssembly, desktop, lint and documentation jobs each cache compiled Rust dependencies. Only `main` updates those caches.
 
-The WebAssembly, TypeScript and documentation jobs compare their rebuilt modules with the shared artifact. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Rust ctypes adapter and the TypeScript API.
+The WebAssembly, TypeScript and documentation jobs compare their rebuilt modules with the shared artifact. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
 
 ## GitHub Pages
 
@@ -310,13 +310,16 @@ The tests simulate pointer input and display scaling in memory. Only launching t
 ```sh
 rustup component add llvm-tools-preview
 sh tools/coverage.sh
+sh tools/test-python.sh 3.14 --coverage
 python3 tools/ctypes_coverage.py
 cargo run --locked --release -p contour-tools --bin mutations
 ```
 
 The coverage script needs a POSIX shell. It prints each named test once and reports how many inputs the generated tests checked. Each sweep counts a field or topology configuration once, regardless of the number of bands or assertions. Use `cargo test --locked --lib -- --show-output` to see individual sweep counts without LLVM tools. Open `target/coverage/index.html` for native kernel function, region and line coverage. It also writes `target/coverage/lcov.info` and a text summary. Test helpers and the Rust sysroot are excluded.
 
-For the Rust ctypes adapter, the Python 3.14 job uses uv to build a separate instrumented wheel. The script runs the Python tests against that wheel and the Rust unit tests against a separate test binary. It combines hits by source line, counting only lines in `python/native/src/lib.rs` that the wheel reports. This excludes the test code and keeps the kernel count separate. See `target/coverage/ctypes/summary.md` and `lcov.info`. Release wheels use the ordinary build.
+The Python 3.14 job runs pytest under coverage.py against the installed wheel. The `--coverage` option installs coverage.py in the temporary test environment and maps the measured files back to `python/src/bokeh_contour/`. Open `target/coverage/python/html/index.html` to inspect uncovered lines. The `coverage-python` artifact also includes `summary.md`, `lcov.info` and the Python sources.
+
+For the Rust ctypes adapter, the same job uses uv to build a separate instrumented wheel. The script runs the Python tests against that wheel and the Rust unit tests against a separate test binary. It combines hits by source line, counting only lines in `python/native/src/lib.rs` that the wheel reports. This excludes the test code and keeps the kernel count separate. See `target/coverage/ctypes/summary.md` and `lcov.info`. Release wheels use the ordinary build.
 
 For TypeScript coverage, run `npm run coverage` from `typescript/`. This runs the same checks as `npm test`, including the README, Quickstart and recipe programs. Coverage is collected during the runtime API tests and mapped back to `src/index.ts` through the package’s source maps. Read `target/coverage/typescript/summary.md` and `lcov.info`. The report includes a source copy with stable paths.
 

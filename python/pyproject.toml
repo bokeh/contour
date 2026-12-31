@@ -62,6 +62,10 @@ musllinux-aarch64-image = "musllinux_1_2"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.coverage.paths]
+# Map the installed wheel back to the checkout when combining coverage data.
+source = ["python/src/bokeh_contour", "*/site-packages/bokeh_contour"]
+
 [tool.pyright]
 include = ["src", "typing", "examples"]
 typeCheckingMode = "strict"
