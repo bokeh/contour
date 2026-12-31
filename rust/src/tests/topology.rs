@@ -80,7 +80,7 @@ fn explicit_mesh_with_a_bore_keeps_an_interior_ring() {
     }
 }
 
-// In the next two examples ContourPy can return a single self-touching
+// In these examples ContourPy can return a single self-touching
 // exterior with the same net area. Require separate rings at the contact.
 fn assert_touching_hole(o: &Output, contact: Point, outer: f64, hole: f64) {
     assert_eq!(o.polygons, [0, 2]);
@@ -108,6 +108,51 @@ fn regression_masked_corner_cut_touches_rim() {
 fn regression_exact_threshold_hole_touches_rim() {
     let e = solve(grid(3, &[1., 1., 1., 1., -1., 1., 1., 0., 1.], &[0., 2.]));
     assert_touching_hole(&e.output, [1., 2.], 4., 0.75);
+}
+
+#[test]
+fn a_hole_touching_any_corner_survives_midpoint_rounding() {
+    for corner in [0, 2, 6, 8] {
+        let mut z = [0.1 + 0.2; 9];
+        z[4] = 0.;
+        z[corner] = 0.3;
+        let e = solve(grid(3, &z, &[0.3, 1.]));
+        let contact = [(corner % 3) as f64, (corner / 3) as f64];
+        assert_touching_hole(&e.output, contact, 4., 2.5);
+    }
+}
+
+#[test]
+fn a_hole_can_run_close_to_a_sloping_shell_edge() {
+    let a = 0.1 + 0.2;
+    let mut z = [a; 12];
+    z[3] = 1.;
+    z[6] = 0.;
+    let e = solve(grid(4, &z, &[0.3, a]));
+    assert_eq!(e.output.polygons, [0, 2]);
+    near(signed_area(ring(&e.output, 0)), 5.5);
+    near(signed_area(ring(&e.output, 1)), -2.);
+}
+
+#[test]
+fn masked_holes_survive_translation_by_a_large_offset() {
+    let offset = 2_f64.powi(52);
+    for count in [1, 16] {
+        let ny = 3 * count + 2;
+        let mut z = vec![1.; 5 * ny];
+        for i in 0..count {
+            z[5 * (2 + 3 * i) + 3] = NAN;
+        }
+        // Every diamond touches the right edge. Adjacent x coordinates
+        // are consecutive floats, so none of its midpoints is exact.
+        let mut input = grid(5, &z, &[0., 2.]);
+        for x in &mut input.x {
+            *x += offset;
+        }
+        let e = solve(input);
+        assert_eq!(e.output.polygons, [0, count as u32 + 1]);
+        check_areas(&e.output, &[(4 * (ny - 1) - 2 * count) as f64]);
+    }
 }
 
 #[test]

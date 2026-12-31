@@ -13,6 +13,13 @@ fn a_hole_needs_an_enclosing_exterior() {
 }
 
 #[test]
+fn one_contact_does_not_attach_an_exterior_hole() {
+    let p = vertices([[0., 0.], [1., 0.], [0., 1.], [-1., 0.], [0., -1.]]);
+    let rings = vec![vec![0, 1, 2, 0], vec![3, 0, 4, 3]];
+    assert!(matches!(polygons(&p, rings), Err(Error::OrphanHole)));
+}
+
+#[test]
 fn only_numerically_unresolved_orphans_are_discarded() {
     let u = f64::EPSILON;
     let mut p = vertices([
@@ -193,6 +200,15 @@ fn many_holes_preserve_parent_and_encounter_order() {
     let island = square(&mut p, 10., 10., 80.);
     let mut rings = vec![outer.clone(), lake.clone(), island.clone()];
     let mut expected = vec![island];
+    // The first midpoint rounds onto the island's top edge. The outer
+    // shell would also contain that point, but must not inherit the hole.
+    let i = p.len() as u32;
+    p.local
+        .vertices
+        .extend([[10., 90.], [12., 90_f64.next_down()], [11., 88.]]);
+    let touching = vec![i, i + 1, i + 2, i];
+    rings.push(touching.clone());
+    expected.push(touching);
     for i in 0..256 {
         let mut hole = square(
             &mut p,
