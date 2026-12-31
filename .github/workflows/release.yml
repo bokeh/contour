@@ -87,6 +87,7 @@ jobs:
     timeout-minutes: 15
     environment: release
     permissions:
+      actions: read # Recheck the release environment after approval.
       contents: read
       id-token: write
     steps:
