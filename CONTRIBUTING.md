@@ -257,6 +257,15 @@ Create the `release` and `github-pages` environments. In each, choose **Selected
 
 Set `bokeh/release-manager` as the sole required reviewer for `release`. The team needs Read access to the repository. The workflow checks the ref and reviewer list before requesting approval and again before uploading.
 
+Have a repository administrator enable [immutable releases](https://docs.github.com/en/rest/repos/repos#enable-immutable-releases) before the next tag. Run the first command once and use the second to verify that it prints `true`.
+
+```sh
+gh api --method PUT repos/bokeh/contour/immutable-releases
+gh api repos/bokeh/contour/immutable-releases --jq .enabled
+```
+
+[GitHub CLI](https://cli.github.com/manual/gh_release_create#immutable-releases) uploads the ZIPs to a draft before publishing. GitHub then locks the tag and assets. The workflow checks the published release and warns if protection is missing. Enabling this setting leaves existing releases such as 0.1.0 unchanged.
+
 Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow filename `release.yml`, environment `release`. The publish job exchanges its GitHub identity for short-lived credentials. It needs no stored registry tokens.
 
 - **[crates.io](https://crates.io/docs/trusted-publishing/)** — Configure the GitHub publisher for `bokeh-contour`. Enable trusted publishing only.

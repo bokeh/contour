@@ -220,6 +220,16 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag \
             --title "Bokeh Contour $version" "${options[@]}"
+      - name: Check the published release and its protection
+        run: |
+          release=$(gh api "repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME")
+          if ! jq -e --arg tag "$GITHUB_REF_NAME" '.tag_name == $tag and .draft == false' <<<"$release" >/dev/null; then
+            echo "::error::Expected a published release for $GITHUB_REF_NAME"
+            exit 1
+          fi
+          if ! jq -e '.immutable == true' <<<"$release" >/dev/null; then
+            echo "::warning::GitHub did not mark $GITHUB_REF_NAME immutable. Check release settings before the next tag."
+          fi
 
   deploy:
     name: Deploy docs
