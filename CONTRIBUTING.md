@@ -200,9 +200,9 @@ The WebAssembly, TypeScript and documentation jobs compare their rebuilt modules
 
 CI builds and checks the documentation without deploying it. For a development or prerelease preview, download the `docs-<commit>` artifact from the Actions run within 14 days. Extract the ZIP and run `python3 -m http.server 8000 --bind 127.0.0.1` in the directory containing `index.html`. Open [the local preview](http://127.0.0.1:8000/).
 
-Pushing a new stable tag such as `v0.1.0` starts [Release](.github/workflows/release.yml). Its final job, **Deploy docs**, publishes the site to [contour.bokeh.org](https://contour.bokeh.org/) after the packages and GitHub release are published. Until the first stable release, the existing site stays live.
+Pushing a new stable tag starts [Release](.github/workflows/release.yml). Its final job, **Deploy docs**, publishes the site to [contour.bokeh.org](https://contour.bokeh.org/) after the packages and GitHub release are published.
 
-If deployment fails, rerun **Deploy docs** on the original release run. It checks that the tag still identifies the latest stable release and verifies the attached documentation ZIP against the checksum from the build.
+If deployment fails, rerun **Deploy docs** on the original release run. It checks that the tag still identifies the latest stable release and verifies the attached documentation ZIP against the checksum from the build. Each attempt gets a unique Pages artifact. The job waits for the uploaded ID to appear in the run's artifact list, so retries can leave previous uploads in place.
 
 Select **GitHub Actions** as the Pages source in the repository settings. Apply the [version tag rule](#one-time-setup) to the `github-pages` environment.
 
