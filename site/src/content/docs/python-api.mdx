@@ -44,7 +44,7 @@ Returns an [Output](#output). Pass a one-dimensional, strictly increasing sequen
 | `"fills"` | Bands between successive thresholds | 2 |
 | `"both"` | Both layers, with no bands for a single level | 1 |
 
-Use real numeric array-like inputs. Only `z` accepts masked entries. You can pass a NumPy masked array or a list or tuple of rows with individual masks. Masked or nonfinite samples are [missing](../recipes/missing/). Changing which vertices are missing can rebuild the active topology.
+Use real numeric array-like inputs. Only `z` accepts masked entries. You can pass a NumPy masked array or a list or tuple of rows. Each row can carry its own mask or contain individual masked samples such as `np.ma.masked`. Masked or nonfinite samples are [missing](../recipes/missing/). Changing which vertices are missing can rebuild the active topology.
 
 By default the engine borrows aligned, C-contiguous little-endian `float64` inputs directly. For other layouts the wrapper prepares compatible arrays. Pass `copy_inputs=True` to give the workers private copies of both `z` and `levels` for this call. All workers share those copies. See [Safe usage](#safe-usage) before sharing inputs between threads.
 
