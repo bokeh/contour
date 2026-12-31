@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bokeh-contour"
-version = "0.1.0"
+version = "0.1.1"
 description = "Native contour extraction for NumPy"
 license = "BSD-3-Clause"
 license-files = ["LICENSE.txt"]

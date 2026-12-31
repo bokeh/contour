@@ -1,6 +1,6 @@
 {
   "name": "@bokeh/contour",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Contour lines and filled bands on grids and triangle meshes using WebAssembly",
   "license": "BSD-3-Clause",
   "homepage": "https://contour.bokeh.org/typescript/",

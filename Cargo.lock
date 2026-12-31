@@ -213,7 +213,7 @@ dependencies = [
 
 [[package]]
 name = "bokeh-contour"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "bumpalo"
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "contour-ctypes"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bokeh-contour",
 ]
