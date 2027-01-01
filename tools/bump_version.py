@@ -4,7 +4,7 @@ import argparse
 import re
 from pathlib import Path
 
-from distributions import check_notes, release_version, require, version_parts
+from .distributions import check_notes, release_version, require, version_parts
 
 
 def bump(version, summary=None):
@@ -60,7 +60,7 @@ def bump(version, summary=None):
         edits[notes] = f"# Bokeh Contour {version}\n\nUnreleased\n\n{summary}\n"
 
     for path, text in edits.items():
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

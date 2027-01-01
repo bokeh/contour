@@ -60,7 +60,7 @@ jobs:
       - id: verify
         run: |
           (cd bundle && sha256sum -c SHA256SUMS)
-          python3 tools/distributions.py dist --wasm bundle/contour.wasm
+          python3 -m tools.distributions dist --wasm bundle/contour.wasm
           npm publish --dry-run --ignore-scripts --access public ./dist/*.tgz
           cargo publish --dry-run --locked -p bokeh-contour
           pipx run --spec uv==0.13.4 uv publish --dry-run --trusted-publishing never dist/*.whl dist/*.tar.gz
@@ -69,7 +69,7 @@ jobs:
       - name: Measure package sizes
         id: sizes
         run: |
-          python3 tools/package_sizes.py dist bundle/contour.wasm > package-sizes.patch
+          python3 -m tools.package_sizes dist bundle/contour.wasm > package-sizes.patch
           if [[ -s package-sizes.patch ]]; then
             cat package-sizes.patch
             if [[ "$GITHUB_EVENT_NAME" == push ]]; then
@@ -98,7 +98,7 @@ jobs:
         if: github.repository == 'bokeh/contour'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh tools/check-release.sh
+        run: python3 -m tools.check_release
 
   registries:
     name: Publish packages
@@ -130,8 +130,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MANIFEST: ${{ needs.candidate.outputs.manifest }}
         run: |
-          sh tools/check-release.sh
-          python3 tools/distributions.py dist --pending "$MANIFEST" > pending
+          python3 -m tools.check_release
+          python3 -m tools.distributions dist --pending "$MANIFEST" > pending
           if grep -q '\.crate$' pending; then
             # Cargo repackages the checkout. Confirm it produces the archive tested on Rust 1.88.
             cargo package --no-verify --locked -p bokeh-contour
@@ -178,7 +178,7 @@ jobs:
       - name: Compare registry metadata and public downloads with the approved files
         env:
           MANIFEST: ${{ needs.candidate.outputs.manifest }}
-        run: python3 tools/distributions.py dist --verify-published "$MANIFEST"
+        run: python3 -m tools.distributions dist --verify-published "$MANIFEST"
       - name: Refresh stale README package badges
         if: github.event_name == 'push' && github.repository == 'bokeh/contour'
         continue-on-error: true
@@ -188,7 +188,7 @@ jobs:
         run: |
           gh api -H 'Accept: application/vnd.github.html+json' \
             "repos/$GITHUB_REPOSITORY/readme?ref=main" > "$RUNNER_TEMP/readme.html"
-          python3 tools/refresh_badges.py < "$RUNNER_TEMP/readme.html"
+          python3 -m tools.refresh_badges < "$RUNNER_TEMP/readme.html"
 
   publish:
     name: GitHub release

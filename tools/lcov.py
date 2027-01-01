@@ -1,5 +1,6 @@
 """Read per-line execution counts from the CI coverage reports."""
 
+import os
 from pathlib import Path
 
 
@@ -27,3 +28,11 @@ def line_counts(lcov, expected):
             f"Expected complete LCOV records for {expected}, got {set(files)}"
         )
     return files
+
+
+def write_summary(directory, summary):
+    (directory / "summary.md").write_text(summary, encoding="utf-8")
+    print(summary)
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with Path(path).open("a", encoding="utf-8") as output:
+            output.write(summary)

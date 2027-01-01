@@ -1,7 +1,8 @@
 """Exercise the release draft without GitHub access or live tags."""
 
-import draft_notes as notes
 import pytest
+
+from tools import draft_notes as notes
 
 
 def issue(kind, *labels):
@@ -79,9 +80,9 @@ def test_draft_includes_direct_commits_and_skips_curated_changes(tmp_path, monke
     assert f"[#12]({notes.REPO}/pull/12)" in feature
     assert "**WebAssembly, Documentation** — Update the bundle" in other
     assert f"[def]({notes.REPO}/commit/def)" in other
-    (releases / "unreleased.md").write_text(feature)
+    (releases / "unreleased.md").write_text(feature, encoding="utf-8")
     assert tuple(notes.draft(offline=False)) == (other,)
-    (releases / "0.3.0.md").write_text(other)
+    (releases / "0.3.0.md").write_text(other, encoding="utf-8")
     assert not tuple(notes.draft(offline=False))
 
 

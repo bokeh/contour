@@ -1,5 +1,6 @@
 """Measure the Rust ctypes adapter through an installed wheel and Rust unit tests."""
 
+import argparse
 import json
 import os
 import shutil
@@ -7,7 +8,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from lcov import line_counts
+from .lcov import line_counts, write_summary
+from .python import PYTEST, install
+from .rust_coverage import llvm_tools
+from .workspace import run_cli
 
 SOURCE = Path("python/native/src/lib.rs")
 REPORT = Path("target/coverage/ctypes")
@@ -49,30 +53,28 @@ def profile(tmp, tools, name, binary, command):
             "-instr-profile",
             data,
             "-format=lcov",
-            r"-include-filename-regex=^python/native/src/lib\.rs$",
+            r"-include-filename-regex=^python[/\\]native[/\\]src[/\\]lib\.rs$",
         ),
         text=True,
     )
 
 
 def measure(tmp):
-    sysroot = subprocess.check_output(
-        ("rustc", "--print", "sysroot"), text=True
-    ).strip()
-    host = subprocess.check_output(
-        ("rustc", "--print", "host-tuple"), text=True
-    ).strip()
-    tools = Path(sysroot) / "lib/rustlib" / host / "bin"
-
-    flags = "-C instrument-coverage"
-    subprocess.run(
-        ("sh", "tools/install-wheel.sh", "3.14", tmp, "pytest"),
-        env=dict(os.environ, RUSTFLAGS=flags, CARGO_PROFILE_RELEASE_STRIP="none"),
-        check=True,
+    tools = llvm_tools()
+    flags = "-C\x1finstrument-coverage"
+    python = install(
+        tmp,
+        "3.14",
+        "pytest",
+        env=dict(
+            os.environ,
+            CARGO_ENCODED_RUSTFLAGS=flags,
+            CARGO_PROFILE_RELEASE_STRIP="none",
+        ),
     )
-    (library,) = (tmp / "env").rglob("libcontour_ctypes.*")
-    pytest = (tmp / "env/bin/python", "-m", "pytest", "-q", "python/tests")
-    wheel = profile(tmp, tools, "wheel", library, pytest)
+    pattern = "contour_ctypes.dll" if os.name == "nt" else "libcontour_ctypes.*"
+    (library,) = (tmp / "env").rglob(pattern)
+    wheel = profile(tmp, tools, "wheel", library, (python, *PYTEST))
 
     build = subprocess.check_output(
         (
@@ -87,7 +89,10 @@ def measure(tmp):
             "--target-dir",
             tmp / "unit",
         ),
-        env=dict(os.environ, RUSTFLAGS=f"{flags} --remap-path-prefix={Path.cwd()}=."),
+        env=dict(
+            os.environ,
+            CARGO_ENCODED_RUSTFLAGS=f"{flags}\x1f--remap-path-prefix={Path.cwd()}=.",
+        ),
         text=True,
     )
     (binary,) = (
@@ -119,11 +124,9 @@ def main():
         f"Uncovered lines: {', '.join(missed) or 'none'}\n"
     )
     print(summary)
-    (REPORT / "summary.md").write_text(summary)
-    if path := os.getenv("GITHUB_STEP_SUMMARY"):
-        with Path(path).open("a") as output:
-            output.write(summary)
+    write_summary(REPORT, summary)
 
 
 if __name__ == "__main__":
-    main()
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    run_cli(main)

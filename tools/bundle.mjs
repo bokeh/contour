@@ -60,4 +60,8 @@ export async function stageBundle(expectedRevision) {
   return metadata
 }
 
-if (import.meta.main) await stageBundle()
+if (import.meta.main) {
+  const [, , arg, expected] = process.argv
+  if (arg === '--check-source') console.log(checkSource(expected))
+  else await stageBundle(arg)
+}

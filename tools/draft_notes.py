@@ -46,7 +46,7 @@ SECTIONS = (
 
 
 def run(*args):
-    return subprocess.check_output(args, text=True).strip()
+    return subprocess.check_output(args, encoding="utf-8").strip()
 
 
 def merged_pull(sha):

@@ -87,7 +87,7 @@ Run [Contour Lab](demos/README.md) to explore ten interactive fields. Drag a hea
 cargo run --release -p contour-demo
 ```
 
-To try both marching methods in a browser, use a POSIX shell and `base64`, run `sh tools/docs.sh` and open `target/interactive/doc/contour/wasm.html`. The [WebAssembly demo](demos/README.md#browser-demo) also runs offline as a single HTML file.
+To try both marching methods in a browser, run `python -m tools.docs` and open `target/interactive/doc/contour/wasm.html`. The [WebAssembly demo](demos/README.md#browser-demo) also runs offline as a single HTML file.
 
 For static plots, the [SVG examples](demos/README.md#svg-examples) render the thermal plate and wave interference without a window system.
 
@@ -95,13 +95,13 @@ For static plots, the [SVG examples](demos/README.md#svg-examples) render the th
 
 The guide is available at [contour.bokeh.org](https://contour.bokeh.org/). Its reader routes cover [Rust](https://contour.bokeh.org/rust/), [TypeScript](https://contour.bokeh.org/typescript/), [Python](https://contour.bokeh.org/python/) and [raw WebAssembly](https://contour.bokeh.org/webassembly/), with mesh and geometry explanations and working examples. See the [release notes](releases/) for changes by version.
 
-For raw WebAssembly, `sh tools/check.sh` builds the modules and executes the [grid and triangle examples](wasm/examples/wasm.mjs). Run `node wasm/examples/check-wasm.mjs` to repeat their assertions against the built module. The [browser loader](wasm/examples/wasm-browser.mjs) shows how to fetch the module alongside your page.
+For raw WebAssembly, `python -m tools.dev check` builds the modules and executes the [grid and triangle examples](wasm/examples/wasm.mjs). Run `node wasm/examples/check-wasm.mjs` to repeat their assertions against the built module. The [browser loader](wasm/examples/wasm-browser.mjs) shows how to fetch the module alongside your page.
 
 Look up signatures and types in the [Rust API](https://contour.bokeh.org/api/contour/), [TypeScript API](https://contour.bokeh.org/typescript-api/) and [Python API](https://contour.bokeh.org/python-api/) references. The [WebAssembly interface](wasm/ABI.md) specifies the memory layout and error codes for direct calls to the module. See [CONTRIBUTING.md](CONTRIBUTING.md) for build, benchmark and release instructions.
 
 ## Development
 
-Use `cargo test --locked` for the kernel, `sh tools/check.sh` for the Rust workspace and WebAssembly, `npm test --prefix typescript` for the npm package and `sh tools/test-python.sh` for the Python wheel. See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites and focused runs. The native API is provisional. The [geometry contract and limits](rust/docs/API.md) describe the shared kernel. The [Python API](https://contour.bokeh.org/python-api/#limits) explains how limits apply across workers.
+Use `cargo test --locked` for the kernel, `python -m tools.dev check` for the Rust workspace and WebAssembly, `npm test --prefix typescript` for the npm package and `python -m tools.python test` for the Python wheel. See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites and focused runs. The native API is provisional. The [geometry contract and limits](rust/docs/API.md) describe the shared kernel. The [Python API](https://contour.bokeh.org/python-api/#limits) explains how limits apply across workers.
 
 ## License
 

@@ -6,7 +6,7 @@ import ts from 'typescript'
 const source = readFileSync('../typescript/src/index.ts', 'utf8')
 const { outputText, diagnostics } = ts.transpileDeclaration(source, {
   fileName: 'index.ts',
-  compilerOptions: { target: ts.ScriptTarget.ES2022, removeComments: true },
+  compilerOptions: { target: ts.ScriptTarget.ES2022, newLine: ts.NewLineKind.LineFeed, removeComments: true },
   reportDiagnostics: true,
 })
 assert.deepEqual(diagnostics, [], 'Cannot generate the TypeScript API declarations')

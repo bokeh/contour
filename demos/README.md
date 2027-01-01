@@ -67,10 +67,10 @@ Both scenes use [linear triangular elements](src/scenes/fem.rs) on the displayed
 
 ## Browser demo
 
-Build the API docs and a standalone demo from the repository root with a POSIX shell and `base64`.
+Build the API docs and a standalone demo from the repository root with Python 3.11 or newer.
 
 ```sh
-sh tools/docs.sh
+python -m tools.docs
 ```
 
 Open `target/interactive/doc/contour/wasm.html` or copy it anywhere. It embeds the release contour kernel, a separate demo mesher, both palettes and their license notices. The demo runs without a web server or JavaScript packages. The [raw WebAssembly example](../wasm/examples/wasm.mjs) shows how to load the kernel, update a field and read its geometry. The corresponding tutorial is available at [WebAssembly tutorial](https://contour.bokeh.org/webassembly/).

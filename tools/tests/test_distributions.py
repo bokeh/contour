@@ -5,9 +5,10 @@ import hashlib
 import subprocess
 from urllib.error import HTTPError
 
-import distributions as release
-import package_sizes
 import pytest
+
+from tools import distributions as release
+from tools import package_sizes
 
 VERSION = "1.2.3"
 CRATE = f"bokeh-contour-{VERSION}.crate"
@@ -60,14 +61,14 @@ def test_rehearsal_patch_applies_and_detects_later_drift(dist):
     sizes = package_sizes.table(dist, wasm, VERSION)
     path = root / "README.md"
     old = sizes.replace(VERSION, "0.0.1")
-    path.write_text(f"# Contour\n\n{old}\n## Demos\n")
-    patch = package_sizes.readme_patch(path.read_text(), sizes)
+    path.write_text(f"# Contour\n\n{old}\n## Demos\n", encoding="utf-8", newline="\n")
+    patch = package_sizes.readme_patch(path.read_text(encoding="utf-8"), sizes)
     subprocess.run(("git", "apply", "-"), cwd=root, input=patch.encode(), check=True)
-    assert path.read_text() == f"# Contour\n\n{sizes}\n## Demos\n"
-    assert not package_sizes.readme_patch(path.read_text(), sizes)
+    assert path.read_text(encoding="utf-8") == f"# Contour\n\n{sizes}\n## Demos\n"
+    assert not package_sizes.readme_patch(path.read_text(encoding="utf-8"), sizes)
     (dist / NPM).write_bytes(b"n" * 4096)
     assert package_sizes.readme_patch(
-        path.read_text(), package_sizes.table(dist, wasm, VERSION)
+        path.read_text(encoding="utf-8"), package_sizes.table(dist, wasm, VERSION)
     )
     with pytest.raises(ValueError, match="one README"):
         package_sizes.readme_patch("Missing table", sizes)
@@ -237,11 +238,15 @@ def test_notes_for_rehearsal_and_stable_tag(tmp_path, monkeypatch):
     path.parent.mkdir()
     with pytest.raises(ValueError, match="Missing release notes"):
         release.check_notes(VERSION, publishing=False)
-    path.write_text(f"# Bokeh Contour {VERSION}\n\nUnreleased\n\nNew features.")
+    path.write_text(
+        f"# Bokeh Contour {VERSION}\n\nUnreleased\n\nNew features.", encoding="utf-8"
+    )
     release.check_notes(VERSION, publishing=False)
     with pytest.raises(ValueError, match="release date"):
         release.check_notes(VERSION, publishing=True)
-    path.write_text(f"# Bokeh Contour {VERSION}\n\n2026-02-28\n\nNew features.")
+    path.write_text(
+        f"# Bokeh Contour {VERSION}\n\n2026-02-28\n\nNew features.", encoding="utf-8"
+    )
     release.check_notes(VERSION, publishing=True)
 
 
@@ -250,6 +255,6 @@ def test_invalid_notes(tmp_path, monkeypatch, header):
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "releases" / f"{VERSION}.md"
     path.parent.mkdir()
-    path.write_text(f"# Bokeh Contour {header}\n\nNew features.")
+    path.write_text(f"# Bokeh Contour {header}\n\nNew features.", encoding="utf-8")
     with pytest.raises(ValueError):
         release.check_notes(VERSION, publishing=False)
