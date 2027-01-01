@@ -4,7 +4,7 @@ import argparse
 import re
 from pathlib import Path
 
-from distributions import check_notes, release_version, require, version_parts
+from .distributions import check_notes, release_version, require, version_parts
 
 
 def bump(version, summary=None):

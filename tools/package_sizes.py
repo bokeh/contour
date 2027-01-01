@@ -7,7 +7,7 @@ import sys
 from difflib import unified_diff
 from pathlib import Path
 
-from distributions import check_names, release_version, require
+from .distributions import check_names, release_version, require
 
 
 def kib(size):

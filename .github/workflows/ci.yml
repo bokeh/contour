@@ -90,7 +90,7 @@ jobs:
         if: matrix.coverage
         run: |
           rustup component add llvm-tools-preview
-          python3 tools/dev.py coverage
+          python3 -m tools.rust_coverage
       - name: Upload Rust coverage reports
         if: matrix.coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +121,7 @@ jobs:
           .venv/bin/python -m pip install uv==0.13.4
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Test the installed Python wheel and native ABI
-        run: python3 tools/dev.py python --version '${{ matrix.python }}' ${{ matrix.python == '3.14' && '--coverage' || '' }}
+        run: python3 -m tools.python test --version '${{ matrix.python }}' ${{ matrix.python == '3.14' && '--coverage' || '' }}
       - name: Upload Python coverage report and source
         if: matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -134,7 +134,7 @@ jobs:
         if: matrix.python == '3.14'
         run: |
           rustup component add llvm-tools-preview
-          python3 tools/ctypes_coverage.py
+          python3 -m tools.ctypes_coverage
       - name: Upload ctypes coverage report and source
         if: matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -153,15 +153,15 @@ jobs:
       - *install-uv
       - name: Install wheel and checkers
         id: setup
-        run: python3 tools/dev.py types --step setup
+        run: python3 -m tools.python types --step setup
       - name: mypy
-        run: python3 tools/dev.py types --step mypy
+        run: python3 -m tools.python types --step mypy
       - name: Pyright
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: python3 tools/dev.py types --step pyright
+        run: python3 -m tools.python types --step pyright
       - name: ty
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: python3 tools/dev.py types --step ty
+        run: python3 -m tools.python types --step ty
 
   typescript:
     name: TS (${{ matrix.platform }}, Node ${{ matrix.node }})
@@ -233,12 +233,12 @@ jobs:
         with:
           name: built-wasm-${{ github.sha }}
           path: target/built
-      - run: python3 tools/dev.py test --no-desktop
+      - run: python3 -m tools.dev test --no-desktop
       - name: Verify the rebuilt module matches the shared build
         run: cmp target/wasm32-unknown-unknown/release/contour.wasm target/built/contour.wasm
       - *install-uv
       - name: Compare the native Python wheel with WebAssembly
-        run: python3 tools/dev.py python --parity
+        run: python3 -m tools.python test --parity
 
   desktop:
     name: Contour Lab
@@ -272,7 +272,7 @@ jobs:
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Lint and check generated error tables
-        run: python3 tools/dev.py lint
+        run: python3 -m tools.dev lint
       - name: Check file hygiene and Python formatting and lint
         env:
           SKIP: rustfmt
@@ -289,7 +289,7 @@ jobs:
       - &windows-uv
         run: python -m pip install uv==0.13.4
       - name: Test the installed wheel, examples and types
-        run: python tools/dev.py python --types
+        run: python -m tools.python test --types
       - name: Test developer tools
         run: uvx pytest@9.2.0 -q tools
 
@@ -310,7 +310,7 @@ jobs:
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)\bin" >> $env:GITHUB_PATH
-      - run: python tools/dev.py check
+      - run: python -m tools.dev check
 
   windows-docs:
     name: Windows docs

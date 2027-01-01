@@ -10,8 +10,8 @@
     "check": "astro check --minimumFailingSeverity warning",
     "build": "npm run check && astro build",
     "preview": "astro preview",
-    "prebuild": "uv run --no-project --python \">=3.11\" ../tools/dev.py prepare-site",
-    "predev": "uv run --no-project --python \">=3.11\" ../tools/dev.py prepare-site",
+    "prebuild": "uv run --directory .. --no-project --python \">=3.11\" -m tools.docs --site",
+    "predev": "uv run --directory .. --no-project --python \">=3.11\" -m tools.docs --site",
     "postbuild": "npm test && node build-markdown.mjs && node check.mjs",
     "test": "node --test html.test.mjs markdown.test.mjs releases.test.mjs"
   },

@@ -7,7 +7,7 @@ from http.client import HTTPException
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
-from distributions import fetch, release_version
+from .distributions import fetch, release_version
 
 BADGES = {
     "crates.io": "https://img.shields.io/crates/v/bokeh-contour",

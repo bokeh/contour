@@ -6,8 +6,9 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from bump_version import bump
-from distributions import release_version, version_parts
+
+from .bump_version import bump
+from .distributions import release_version, version_parts
 
 
 @pytest.fixture

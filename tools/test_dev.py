@@ -4,23 +4,33 @@ import subprocess
 import sys
 from pathlib import Path
 
-import bench
 import pytest
-import workspace
-from rust_coverage import generated_cases
+
+from . import bench, workspace
+from .rust_coverage import generated_cases
 
 
-def test_commands_run_outside_the_repository(tmp_path):
-    script = workspace.ROOT / "tools/dev.py"
+@pytest.mark.parametrize(
+    ("module", "option"),
+    (
+        ("dev", "check"),
+        ("python", "types"),
+        ("docs", "--site"),
+        ("bench", "--native"),
+        ("rust_coverage", "kernel"),
+        ("ctypes_coverage", "ctypes"),
+        ("rehearse", "release"),
+    ),
+)
+def test_module_help(module, option):
     result = subprocess.run(
-        (sys.executable, script, "--help"),
-        cwd=tmp_path,
+        (sys.executable, "-m", f"tools.{module}", "--help"),
+        cwd=workspace.ROOT,
         check=True,
         capture_output=True,
         encoding="utf-8",
     )
-    assert "check" in result.stdout and "release" in result.stdout
-    assert not tuple(tmp_path.iterdir())
+    assert option in result.stdout
 
 
 def test_workspace_failure_stops_before_lint(monkeypatch):

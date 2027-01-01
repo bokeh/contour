@@ -1,8 +1,9 @@
 """Check the parts of the package guides reused in the docs build."""
 
 import pytest
-from documentation import guide_page
-from package_sizes import readme_table
+
+from .docs import guide_page
+from .package_sizes import readme_table
 
 
 def test_package_guide_keeps_snippets_and_uses_internal_links():

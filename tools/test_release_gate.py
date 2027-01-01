@@ -2,8 +2,9 @@
 
 import json
 
-import check_release
 import pytest
+
+from . import check_release
 
 
 @pytest.fixture

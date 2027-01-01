@@ -10,6 +10,15 @@ WASM = "wasm32-unknown-unknown"
 WASM_RELEASE = Path(WASM) / "release"
 
 
+def run_cli(main, **kwargs):
+    os.chdir(ROOT)
+    os.environ.setdefault("RUSTDOCFLAGS", "-D warnings")
+    try:
+        main(**kwargs)
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(error.returncode) from None
+
+
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 

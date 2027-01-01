@@ -1,6 +1,6 @@
 # Comparing contour implementations
 
-Run `python tools/dev.py bench` from the repository root to measure the Rust kernel, the raw Wasm interface in [Node](wasm.mjs) and the Rust Wasmtime host. The [developer guide](../CONTRIBUTING.md#benchmarks) describes the fixtures and output.
+Run `python -m tools.bench` from the repository root to measure the Rust kernel, the raw Wasm interface in [Node](wasm.mjs) and the Rust Wasmtime host. The [developer guide](../CONTRIBUTING.md#benchmarks) describes the fixtures and output.
 
 ## Python
 
@@ -13,7 +13,7 @@ cargo build --locked --release --target wasm32-unknown-unknown
 uv run --no-project --python 3.14 --with ./python --with-requirements benchmarks/requirements-dev.txt benchmarks/benchmark.py outputs/regular
 ```
 
-To run just the [parity checks](parity.py) after building the module, use `python tools/dev.py python --parity`.
+To run just the [parity checks](parity.py) after building the module, use `python -m tools.python test --parity`.
 
 For free threading, repeat with `3.14t` and `outputs/free`. Check `environment.json` for the GIL state after imports and at the end. Use `--match wave-2048-both-9` for the changing and fixed two-million-sample wave cases.
 

@@ -1,13 +1,14 @@
 """Prepare rustdoc, the offline demo and the inputs to the Starlight site."""
 
+import argparse
 import base64
 import re
 import shutil
 from pathlib import Path
 from subprocess import PIPE
 
-from package_sizes import readme_table
-from workspace import WASM_RELEASE, demo_modules, run
+from .package_sizes import readme_table
+from .workspace import WASM_RELEASE, demo_modules, run, run_cli
 
 BUILD = Path("target/interactive")
 DOC = BUILD / "doc"
@@ -132,3 +133,12 @@ def prepare_site():
     run("node", "site/releases.mjs")
     sizes = readme_table(read("README.md"))
     write(SITE / "src/package-sizes.md", sizes.partition("\n")[2] + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--site", action="store_true", help="Also prepare the Starlight site inputs"
+    )
+    args = parser.parse_args()
+    run_cli(prepare_site if args.site else docs)

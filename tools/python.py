@@ -1,12 +1,13 @@
 """Build and exercise the native wheel in an isolated environment."""
 
+import argparse
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
-from lcov import line_counts, write_summary
-from workspace import run
+from .lcov import line_counts, write_summary
+from .workspace import run, run_cli
 
 TYPING = Path(os.environ.get("RUNNER_TEMP", "target")) / "typing"
 CHECKERS = ("setup", "mypy", "pyright", "ty")
@@ -133,7 +134,7 @@ def check(version, *, parity=False, measure=False, types=False, dist=None):
             run(python, example)
         artifacts = directory / "dist"
         (source,) = artifacts.glob("*.tar.gz")
-        run(python, "tools/verify_wheel.py", version, source)
+        run(python, "-m", "tools.verify_wheel", version, source)
         if measure:
             coverage(python, directory)
         else:
@@ -155,3 +156,38 @@ def check(version, *, parity=False, measure=False, types=False, dist=None):
             (wheel,) = artifacts.glob("*.whl")
             shutil.copy(wheel, dist)
             shutil.copy(source, dist)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    wheel = commands.add_parser("test", help="Build and test an installed Python wheel")
+    wheel.add_argument(
+        "--version", default="3.14", help="Interpreter requested from uv"
+    )
+    wheel.add_argument("--types", action="store_true", help="Run the type checkers too")
+    wheel.add_argument(
+        "--parity", action="store_true", help="Compare with the built Wasm module"
+    )
+    wheel.add_argument(
+        "--coverage", action="store_true", help="Measure Python API coverage"
+    )
+    typing = commands.add_parser(
+        "types", help="Check Python types with mypy, Pyright and ty"
+    )
+    typing.add_argument("--step", choices=CHECKERS, help="Run a single CI step")
+    args = parser.parse_args()
+    if args.command == "types":
+        types(args.step)
+    else:
+        check(
+            args.version,
+            parity=args.parity,
+            measure=args.coverage,
+            types=args.types,
+            dist=os.getenv("CONTOUR_DIST_DIR"),
+        )
+
+
+if __name__ == "__main__":
+    run_cli(main)

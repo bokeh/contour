@@ -37,7 +37,7 @@ jobs:
         env:
           CI_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          python3 tools/coverage_badge.py "$RUNNER_TEMP/reports" "$RUNNER_TEMP/badge"
+          python3 -m tools.coverage_badge "$RUNNER_TEMP/reports" "$RUNNER_TEMP/badge"
           cat "$RUNNER_TEMP/badge/README.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Update the coverage branch
         working-directory: ${{ runner.temp }}/badge

@@ -1,9 +1,10 @@
 """Measure the same fixtures in Rust, Wasmtime and Node."""
 
+import argparse
 import sys
 from pathlib import Path
 
-from workspace import build_wasm, run
+from .workspace import build_wasm, run, run_cli
 
 
 def csv(name, *command):
@@ -31,3 +32,10 @@ def benchmark(*, native):
     print(medians.read_text(encoding="utf-8"), end="")
     topology = csv("topology", *bench, "topology")
     print(topology.read_text(encoding="utf-8"), end="")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native", action="store_true", help="Measure only Rust")
+    args = parser.parse_args()
+    run_cli(benchmark, native=args.native)

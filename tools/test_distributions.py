@@ -5,9 +5,10 @@ import hashlib
 import subprocess
 from urllib.error import HTTPError
 
-import distributions as release
-import package_sizes
 import pytest
+
+from . import distributions as release
+from . import package_sizes
 
 VERSION = "1.2.3"
 CRATE = f"bokeh-contour-{VERSION}.crate"

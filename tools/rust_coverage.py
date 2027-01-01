@@ -1,13 +1,14 @@
 """Instrument the kernel tests with rustc's own LLVM tools."""
 
+import argparse
 import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
-from lcov import line_counts, write_summary
-from workspace import run
+from .lcov import line_counts, write_summary
+from .workspace import run, run_cli
 
 REPORT = Path("target/coverage")
 
@@ -96,3 +97,8 @@ def measure():
             stdout=stream,
         )
     shutil.copy("LICENSE.txt", REPORT)
+
+
+if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    run_cli(measure)

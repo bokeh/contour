@@ -1,7 +1,8 @@
 """Exercise the release draft without GitHub access or live tags."""
 
-import draft_notes as notes
 import pytest
+
+from . import draft_notes as notes
 
 
 def issue(kind, *labels):

@@ -3,7 +3,8 @@
 from contextlib import nullcontext
 
 import pytest
-import refresh_badges as badges
+
+from . import refresh_badges as badges
 
 VERSION = "1.2.3"
 

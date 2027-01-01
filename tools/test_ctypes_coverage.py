@@ -1,7 +1,8 @@
 """Check how wheel and Rust unit test coverage are combined."""
 
 import pytest
-from ctypes_coverage import SOURCE, combine
+
+from .ctypes_coverage import SOURCE, combine
 
 
 def test_combine_counts_only_shipped_lines_once():

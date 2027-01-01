@@ -4,7 +4,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
-from coverage_badge import generate
+
+from .coverage_badge import generate
 
 SHA = "a" * 40
 

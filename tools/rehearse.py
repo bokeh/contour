@@ -1,5 +1,6 @@
 """Verify local release artifacts without uploading or publishing anything."""
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -7,10 +8,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-import wheel_checks
-import workspace
-from distributions import release_version
-from workspace import npm, run
+from . import workspace
+from .distributions import release_version
+from .python import check as check_wheel
+from .workspace import npm, run
 
 
 def rehearse():
@@ -27,7 +28,7 @@ def rehearse():
         "typescript",
         env=dict(os.environ, CONTOUR_DIST_DIR=str(dist)),
     )
-    wheel_checks.check("3.14", parity=True, types=True, dist=dist)
+    check_wheel("3.14", parity=True, types=True, dist=dist)
     npm("run", "build", "--prefix", "site")
     run(*bundle, revision)
     shutil.copy(
@@ -35,7 +36,8 @@ def rehearse():
     )
     run(
         sys.executable,
-        "tools/distributions.py",
+        "-m",
+        "tools.distributions",
         dist,
         "--local",
         "--wasm",
@@ -43,3 +45,8 @@ def rehearse():
     )
     run(*bundle, "--check-source", revision)
     print("Local rehearsal passed. Host distributions and checksums:", dist)
+
+
+if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    workspace.run_cli(rehearse)

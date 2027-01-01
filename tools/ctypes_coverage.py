@@ -1,5 +1,6 @@
 """Measure the Rust ctypes adapter through an installed wheel and Rust unit tests."""
 
+import argparse
 import json
 import os
 import shutil
@@ -7,9 +8,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from lcov import line_counts, write_summary
-from rust_coverage import llvm_tools
-from wheel_checks import PYTEST, install
+from .lcov import line_counts, write_summary
+from .python import PYTEST, install
+from .rust_coverage import llvm_tools
+from .workspace import run_cli
 
 SOURCE = Path("python/native/src/lib.rs")
 REPORT = Path("target/coverage/ctypes")
@@ -126,4 +128,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    run_cli(main)

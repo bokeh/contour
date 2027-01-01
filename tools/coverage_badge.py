@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from lcov import line_counts
+from .lcov import line_counts
 
 COMPONENTS = (
     ("rust", "Rust kernel", "rust/src/*.rs"),
