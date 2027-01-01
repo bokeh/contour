@@ -286,13 +286,35 @@ Configure each registry to trust GitHub Actions in `bokeh/contour`, workflow fil
 
 1. [Prepare the version and notes](#prepare-the-versioned-notes). Replace `Unreleased` with the release date before tagging. Commit the changes and run the [local rehearsal](#prepare-a-release-candidate).
 2. Run [Release](.github/workflows/release.yml) manually on the candidate branch for a hosted rehearsal. It checks the branch commit, resolves the latest stable tag and verifies the approval gate. It runs the shared checks, builds all nine wheels, checks the 12 distributions and runs the three registry clients in dry-run mode. The rehearsal stops before approval, publication and deployment. It cannot exercise registry authentication. Artifacts expire after 14 days.
-3. To publish, push a new stable tag such as `v0.1.1` on the reviewed commit. Check the tag, commit, distribution checksums and workflow results before approving the environment. A release candidate tag such as `v0.2.0-rc.1` publishes only a GitHub prerelease with the WebAssembly ZIP.
-4. The registry job verifies the tag, reviewer list, artifact manifest and any existing uploads. It compares Cargo's rebuilt crate with the tested archive before publishing. It uploads the tested npm tarball and Python files directly. The GitHub release uses the notes from the tag and includes the verified `bokeh-contour-0.1.1-wasm.zip` and `bokeh-contour-0.1.1-docs.zip`. The final job [deploys the documentation](#github-pages).
-5. **Verify public packages** runs independently of the GitHub release. It checks registry metadata, the npm install index and every public download against the approved files. It retries missing files and transient network errors up to 20 times at 30-second intervals. A checksum mismatch fails immediately. You can rerun this read-only job on its own. Install each package in a fresh project and check the live documentation.
+3. Check **Package sizes** in the rehearsal summary. If the table changed, [apply the README patch](#update-package-sizes) in the release preparation PR and rehearse the updated commit. The docs build reads this same table.
+4. To publish, push a new stable tag such as `v0.1.1` on the reviewed commit. Check the tag, commit, distribution checksums and workflow results before approving the environment. A release candidate tag such as `v0.2.0-rc.1` publishes only a GitHub prerelease with the WebAssembly ZIP.
+5. The registry job verifies the tag, reviewer list, artifact manifest and any existing uploads. It compares Cargo's rebuilt crate with the tested archive before publishing. It uploads the tested npm tarball and Python files directly. The GitHub release uses the notes from the tag and includes the verified `bokeh-contour-0.1.1-wasm.zip` and `bokeh-contour-0.1.1-docs.zip`. The final job [deploys the documentation](#github-pages).
+6. **Verify public packages** runs independently of the GitHub release. It checks registry metadata, the npm install index and every public download against the approved files. It retries missing files and transient network errors up to 20 times at 30-second intervals. A checksum mismatch fails immediately. Install each package in a fresh project and check the live documentation.
 
 If publication stops partway through, rerun the failed jobs on the same run to reuse the approved files. The [distribution checks](tools/distributions.py) skip identical uploads and stop on conflicting bytes. Investigate a mismatch before proceeding. Never move a published tag or replace a published version.
 
 Follow [Cargo's compatibility rules](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#default-requirements). For the current 0.1 series, use 0.1.1 for a compatible fix and 0.2.0 for a breaking API change. Track binary compatibility separately with `abi_version()`. Record the date in the release notes.
+
+### Update package sizes
+
+The hosted rehearsal measures the crate, npm archive, all native wheels, the Pyodide wheel and the standalone Wasm module. It rounds to the nearest KiB and uses gzip level 9 for the compressed module. A local build has only one host wheel, so it leaves the table alone.
+
+On the release preparation branch, set `run` to the rehearsal run ID and download the patch for that attempt.
+
+```sh
+attempt=$(gh run view "$run" --json attempt --jq .attempt)
+dir="work/sizes-$run-$attempt"
+gh run download "$run" --name "package-sizes-$attempt" --dir "$dir"
+git apply --check "$dir/package-sizes.patch"
+git apply "$dir/package-sizes.patch"
+git diff -- README.md
+```
+
+Commit the change with the release preparation PR. A matching rehearsal produces no patch. A stable tag build checks the version and rounded sizes again before requesting publication approval.
+
+### Refresh package badges
+
+After all public downloads match, **Verify public packages** checks the three package badges in the GitHub README. It [refreshes a cached image](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-anonymized-urls#removing-an-image-from-camos-cache) only when GitHub shows a stale copy and Shields already shows the released version. A badge warning leaves publication and deployment unaffected. If Shields is still behind, rerun **Verify public packages** on its own after the source badges catch up.
 
 ## Examples and demos
 

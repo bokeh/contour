@@ -2,9 +2,11 @@
 
 import base64
 import hashlib
+import subprocess
 from urllib.error import HTTPError
 
 import distributions as release
+import package_sizes
 import pytest
 
 VERSION = "1.2.3"
@@ -21,10 +23,54 @@ ARCHIVES = (CRATE, NPM, *PYTHON_FILES)
 
 @pytest.fixture
 def dist(tmp_path):
+    directory = tmp_path / "dist"
+    directory.mkdir()
     for name in ARCHIVES:
-        (tmp_path / name).write_bytes(name.encode())
-    (tmp_path / "SHA256SUMS").write_bytes(release.checksums(tmp_path))
-    return tmp_path
+        (directory / name).write_bytes(name.encode())
+    (directory / "SHA256SUMS").write_bytes(release.checksums(directory))
+    return directory
+
+
+def test_package_sizes(dist):
+    wasm = dist.parent / "contour.wasm"
+    wasm.write_bytes(b"w" * 4096)
+    (dist / CRATE).write_bytes(b"c" * 1535)
+    (dist / NPM).write_bytes(b"n" * 1536)
+    for name in WHEELS:
+        (dist / name).write_bytes(b"x" * 20480)
+    next(dist.glob("*pyemscripten*.whl")).write_bytes(b"x" * 3072)
+    next(dist.glob("*win_arm64.whl")).write_bytes(b"x" * 10240)
+
+    sizes = package_sizes.table(dist, wasm, VERSION)
+    assert "(`bokeh-contour`) | 1 KiB" in sizes
+    assert "including WebAssembly) | 2 KiB" in sizes
+    assert "10\N{EN DASH}20 KiB" in sizes and "covers 8 wheels" in sizes
+    assert "Pyodide wheel (excluding Pyodide and NumPy) | 3 KiB" in sizes
+    assert "4 KiB raw, 0 KiB gzipped" in sizes
+    assert f"for {VERSION} builds" in sizes
+    (dist / WHEELS[0]).unlink()
+    with pytest.raises(ValueError, match="missing distributions"):
+        package_sizes.table(dist, wasm, VERSION)
+
+
+def test_rehearsal_patch_applies_and_detects_later_drift(dist):
+    root = dist.parent
+    wasm = root / "contour.wasm"
+    wasm.write_bytes(b"w" * 4096)
+    sizes = package_sizes.table(dist, wasm, VERSION)
+    path = root / "README.md"
+    old = sizes.replace(VERSION, "0.0.1")
+    path.write_text(f"# Contour\n\n{old}\n## Demos\n")
+    patch = package_sizes.readme_patch(path.read_text(), sizes)
+    subprocess.run(("git", "apply", "-"), cwd=root, input=patch.encode(), check=True)
+    assert path.read_text() == f"# Contour\n\n{sizes}\n## Demos\n"
+    assert not package_sizes.readme_patch(path.read_text(), sizes)
+    (dist / NPM).write_bytes(b"n" * 4096)
+    assert package_sizes.readme_patch(
+        path.read_text(), package_sizes.table(dist, wasm, VERSION)
+    )
+    with pytest.raises(ValueError, match="one README"):
+        package_sizes.readme_patch("Missing table", sizes)
 
 
 @pytest.fixture

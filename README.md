@@ -71,13 +71,13 @@ The last argument selects `Layers::Lines`, `Layers::Fills` or `Layers::Both`. Ca
 
 | File | Approximate size |
 | --- | ---: |
-| Rust source archive (`bokeh-contour`) | 55 KiB |
-| npm archive (`@bokeh/contour`, including WebAssembly) | 74 KiB |
-| Native Python wheel (excluding NumPy) | 116–280 KiB |
-| Pyodide wheel (excluding Pyodide and NumPy) | 65 KiB |
-| Standalone `contour.wasm` | 121 KiB raw, 46 KiB gzipped |
+| Rust source archive (`bokeh-contour`) | 56 KiB |
+| npm archive (`@bokeh/contour`, including WebAssembly) | 76 KiB |
+| Native Python wheel (excluding NumPy) | 119–283 KiB |
+| Pyodide wheel (excluding Pyodide and NumPy) | 67 KiB |
+| Standalone `contour.wasm` | 123 KiB raw, 46 KiB gzipped |
 
-These sizes are for 0.1.0 builds. The native Python range covers eight wheels.
+These sizes are for 0.1.1 builds. The native Python range covers 8 wheels.
 
 ## Explore the demos
 

@@ -66,6 +66,27 @@ jobs:
           pipx run --spec uv==0.13.4 uv publish --dry-run --trusted-publishing never dist/*.whl dist/*.tar.gz
           echo "manifest=$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Measure package sizes
+        id: sizes
+        run: |
+          python3 tools/package_sizes.py dist bundle/contour.wasm > package-sizes.patch
+          if [[ -s package-sizes.patch ]]; then
+            cat package-sizes.patch
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+              echo "::error::README package sizes differ from the tagged build. Apply the rehearsal patch before tagging."
+              exit 1
+            fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Apply the package-sizes patch to the release preparation PR." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Save the README patch
+        if: github.event_name == 'workflow_dispatch' && steps.sizes.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-sizes-${{ github.run_attempt }}
+          path: package-sizes.patch
+          if-no-files-found: error
+          retention-days: 14
       - id: archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -158,6 +179,16 @@ jobs:
         env:
           MANIFEST: ${{ needs.candidate.outputs.manifest }}
         run: python3 tools/distributions.py dist --verify-published "$MANIFEST"
+      - name: Refresh stale README package badges
+        if: github.event_name == 'push' && github.repository == 'bokeh/contour'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.html+json' \
+            "repos/$GITHUB_REPOSITORY/readme?ref=main" > "$RUNNER_TEMP/readme.html"
+          python3 tools/refresh_badges.py < "$RUNNER_TEMP/readme.html"
 
   publish:
     name: GitHub release
