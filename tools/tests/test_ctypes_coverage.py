@@ -2,7 +2,7 @@
 
 import pytest
 
-from .ctypes_coverage import SOURCE, combine
+from tools.ctypes_coverage import SOURCE, combine
 
 
 def test_combine_counts_only_shipped_lines_once():

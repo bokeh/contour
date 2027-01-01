@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from .bump_version import bump
-from .distributions import release_version, version_parts
+from tools.bump_version import bump
+from tools.distributions import release_version, version_parts
 
 
 @pytest.fixture

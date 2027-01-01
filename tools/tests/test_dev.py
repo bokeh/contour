@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from . import bench, dev, workspace
-from .rust_coverage import generated_cases
+from tools import bench, dev, workspace
+from tools.rust_coverage import generated_cases
 
 
 @pytest.mark.parametrize(

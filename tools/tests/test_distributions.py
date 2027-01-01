@@ -7,8 +7,8 @@ from urllib.error import HTTPError
 
 import pytest
 
-from . import distributions as release
-from . import package_sizes
+from tools import distributions as release
+from tools import package_sizes
 
 VERSION = "1.2.3"
 CRATE = f"bokeh-contour-{VERSION}.crate"

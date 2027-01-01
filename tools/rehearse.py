@@ -19,7 +19,7 @@ def rehearse():
     revision = subprocess.check_output((*bundle, "--check-source"), text=True).strip()
     Path("target").mkdir(exist_ok=True)
     dist = Path(tempfile.mkdtemp(dir=Path("target").resolve(), prefix="rehearsal-"))
-    run("uvx", "pytest@9.2.0", "-q", "tools")
+    run("uvx", "pytest@9.2.0", "-q", "tools/tests")
     workspace.check()
     run("cargo", "package", "--locked", "-p", "bokeh-contour")
     npm(

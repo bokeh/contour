@@ -56,6 +56,8 @@ The [workspace checks](tools/workspace.py) are the same ones CI runs. Add `--hel
 | `python -m tools.bench` | Native, Node and Wasmtime benchmarks |
 | `python -m tools.rehearse` | Local rehearsal without publication |
 
+Run `uvx pytest@9.2.0 -q tools/tests` for the [developer tool tests](tools/tests/). The [Python package tests](python/tests/) run against an installed wheel with `python -m tools.python test`.
+
 Use `npm test --prefix typescript` for the installed TypeScript package. For the full documentation site, see [Documentation](#documentation).
 
 Clippy checks the full native workspace and separately compiles the kernel and demo mesher for `wasm32-unknown-unknown`. Explain each unsafe block in the ctypes adapter with a nearby `SAFETY` comment that identifies what guarantees the pointer's validity and lifetime.

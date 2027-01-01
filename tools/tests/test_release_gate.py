@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from . import check_release
+from tools import check_release
 
 
 @pytest.fixture

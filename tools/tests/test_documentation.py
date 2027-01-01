@@ -2,8 +2,8 @@
 
 import pytest
 
-from .docs import guide_page
-from .package_sizes import readme_table
+from tools.docs import guide_page
+from tools.package_sizes import readme_table
 
 
 def test_package_guide_keeps_snippets_and_uses_internal_links():

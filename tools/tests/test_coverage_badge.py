@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from .coverage_badge import generate
+from tools.coverage_badge import generate
 
 SHA = "a" * 40
 

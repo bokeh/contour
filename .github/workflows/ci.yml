@@ -291,7 +291,7 @@ jobs:
       - name: Test the installed wheel, examples and types
         run: python -m tools.python test --types
       - name: Test developer tools
-        run: uvx pytest@9.2.0 -q tools
+        run: uvx pytest@9.2.0 -q tools/tests
 
   windows:
     name: Windows workspace

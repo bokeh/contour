@@ -2,7 +2,7 @@
 
 import pytest
 
-from . import draft_notes as notes
+from tools import draft_notes as notes
 
 
 def issue(kind, *labels):
