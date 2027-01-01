@@ -54,7 +54,7 @@ try {
   }
 
   // Compile and execute the exact snippets readers copy, using the installed tarball.
-  const snippets = [...readFileSync('README.md', 'utf8').matchAll(/```ts\n([\s\S]*?)```/g)]
+  const snippets = [...readFileSync('README.md', 'utf8').matchAll(/```ts\r?\n([\s\S]*?)```/g)]
     .map((match) => match[1])
   assert.equal(snippets.length, 3, 'Check every README TypeScript example')
   const examples = [
