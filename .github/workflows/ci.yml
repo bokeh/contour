@@ -173,17 +173,18 @@ jobs:
         run: sh tools/typecheck.sh "$PYTHON" ty
 
   typescript:
-    name: TS (Node ${{ matrix.node }})
+    name: TS (${{ matrix.platform }}, Node ${{ matrix.node }})
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.platform == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {node: 22, script: test}
-          - {node: 24, script: coverage}
-          - {node: 26, script: test}
+          - {platform: Linux, node: 22, script: test}
+          - {platform: Linux, node: 24, script: coverage, package: true}
+          - {platform: Linux, node: 26, script: test}
+          - {platform: Windows, node: 24, script: test}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,17 +194,18 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: runner.os == 'Linux'
         with:
           name: built-wasm-${{ github.sha }}
           path: target/built
       - working-directory: typescript
+        run: npm ci --ignore-scripts
+      - working-directory: typescript
         env:
-          CONTOUR_DIST_DIR: ${{ inputs.packages && matrix.node == 24 && runner.temp || '' }}
-        run: |
-          npm ci --ignore-scripts
-          npm run ${{ matrix.script }}
+          CONTOUR_DIST_DIR: ${{ inputs.packages && matrix.package && runner.temp || '' }}
+        run: npm run ${{ matrix.script }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: inputs.packages && matrix.node == 24
+        if: inputs.packages && matrix.package
         with:
           name: npm-package
           path: ${{ runner.temp }}/bokeh-contour-*.tgz
@@ -218,6 +220,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Verify the rebuilt module matches the shared build
+        if: runner.os == 'Linux'
         run: cmp target/wasm32-unknown-unknown/release/contour.wasm target/built/contour.wasm
 
   wasm:

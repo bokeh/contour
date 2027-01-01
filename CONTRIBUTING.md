@@ -180,7 +180,7 @@ To update Bokeh, copy `contour.wasm` and `contour.wasm.json` together, rebuild B
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual requests. The [Release workflow](.github/workflows/release.yml) calls CI and asks it to save the Rust crate and npm package as build artifacts. Rust, Python, Contour Lab and lint start alongside the WebAssembly build. TypeScript, WebAssembly, documentation and bundle checks use the shared build artifact.
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual requests. The [Release workflow](.github/workflows/release.yml) calls CI and asks it to save the Rust crate and npm package as build artifacts. Rust, Python, Contour Lab and lint start alongside the WebAssembly build.
 
 `main` requires the `CI passed` check. When you add a job to CI, include its ID in the `needs` list for `passed`. Matrix entries are covered automatically. The separate [Python wheels workflow](.github/workflows/wheels.yml) runs only for relevant changes on pull requests, so it stays outside this check.
 
@@ -190,13 +190,13 @@ The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `ma
 | Packaged kernel | Rust 1.88 on Linux, with and without default features |
 | WebAssembly | Pinned Rust toolchain, Node 24 and parity with the Python 3.14 wheel on Linux |
 | Contour Lab desktop | Headless tests with the pinned Rust toolchain on Linux |
-| TypeScript API | Installed npm package on Node 22, 24 and 26 on Linux |
+| TypeScript API | Installed npm package on Node 22, 24 and 26 on Linux and Node 24 on Windows |
 | Python API | Installed wheel on CPython 3.11 through 3.15 and free-threaded 3.15 on Linux |
 | Python types | mypy, Pyright and ty on CPython 3.14 on Linux |
 
 Run `sh tools/test.sh --no-desktop` to reproduce the WebAssembly suite or use the [desktop test command](#examples-and-demos) for Contour Lab. Without arguments, `sh tools/test.sh` runs both. The WebAssembly, desktop, lint and documentation jobs each cache compiled Rust dependencies. Only `main` updates those caches.
 
-The WebAssembly, TypeScript and documentation jobs compare their rebuilt modules with the shared artifact. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
+The TypeScript tests check that the installed package embeds the Wasm module built on the same runner. On Linux, the WebAssembly, TypeScript and documentation jobs also compare their rebuilt modules with the shared artifact used for the release bundle. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
 
 ## GitHub Pages
 
