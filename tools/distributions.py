@@ -60,13 +60,15 @@ def version_parts(version):
 
 
 def release_version():
-    version = tomllib.loads(Path("rust/Cargo.toml").read_text())["package"]["version"]
+    version = tomllib.loads(Path("rust/Cargo.toml").read_text(encoding="utf-8"))[
+        "package"
+    ]["version"]
     tagged = os.environ.get("GITHUB_REF_TYPE") == "tag"
     if tagged:
         require(os.environ["GITHUB_REF_NAME"] == "v" + version, "Tag version mismatch")
     version_parts(version)
     check_notes(version, publishing=tagged)
-    lock = json.loads(Path("typescript/package-lock.json").read_text())
+    lock = json.loads(Path("typescript/package-lock.json").read_bytes())
     require(
         lock["version"] == lock["packages"][""]["version"] == version,
         "Update the npm lockfile",

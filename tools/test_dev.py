@@ -17,7 +17,7 @@ def test_commands_run_outside_the_repository(tmp_path):
         cwd=tmp_path,
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert "check" in result.stdout and "release" in result.stdout
     assert not tuple(tmp_path.iterdir())

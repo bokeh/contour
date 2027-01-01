@@ -237,11 +237,15 @@ def test_notes_for_rehearsal_and_stable_tag(tmp_path, monkeypatch):
     path.parent.mkdir()
     with pytest.raises(ValueError, match="Missing release notes"):
         release.check_notes(VERSION, publishing=False)
-    path.write_text(f"# Bokeh Contour {VERSION}\n\nUnreleased\n\nNew features.")
+    path.write_text(
+        f"# Bokeh Contour {VERSION}\n\nUnreleased\n\nNew features.", encoding="utf-8"
+    )
     release.check_notes(VERSION, publishing=False)
     with pytest.raises(ValueError, match="release date"):
         release.check_notes(VERSION, publishing=True)
-    path.write_text(f"# Bokeh Contour {VERSION}\n\n2026-02-28\n\nNew features.")
+    path.write_text(
+        f"# Bokeh Contour {VERSION}\n\n2026-02-28\n\nNew features.", encoding="utf-8"
+    )
     release.check_notes(VERSION, publishing=True)
 
 
@@ -250,6 +254,6 @@ def test_invalid_notes(tmp_path, monkeypatch, header):
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "releases" / f"{VERSION}.md"
     path.parent.mkdir()
-    path.write_text(f"# Bokeh Contour {header}\n\nNew features.")
+    path.write_text(f"# Bokeh Contour {header}\n\nNew features.", encoding="utf-8")
     with pytest.raises(ValueError):
         release.check_notes(VERSION, publishing=False)

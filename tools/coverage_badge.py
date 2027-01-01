@@ -44,7 +44,9 @@ def generate(reports, output, sha, run_id):
     covered = total = 0
     for name, label, pattern in COMPONENTS:
         report = reports / f"coverage-{name}-{sha}" / "lcov.info"
-        files = line_counts(report.read_text(), set(Path().glob(pattern)))
+        files = line_counts(
+            report.read_text(encoding="utf-8"), set(Path().glob(pattern))
+        )
         # LLVM and Node summary counts can include lines without a DA record.
         hits = sum(n > 0 for counts in files.values() for n in counts.values())
         lines = sum(map(len, files.values()))
@@ -62,8 +64,8 @@ def generate(reports, output, sha, run_id):
         )
     )
     output.mkdir(parents=True, exist_ok=True)
-    (output / "README.md").write_text("\n".join(rows))
-    (output / "coverage.svg").write_text(badge(percent))
+    (output / "README.md").write_text("\n".join(rows), encoding="utf-8")
+    (output / "coverage.svg").write_text(badge(percent), encoding="utf-8")
 
 
 if __name__ == "__main__":
