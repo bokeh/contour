@@ -36,14 +36,18 @@ These sizes are for {version} builds. The native Python range covers {len(native
 """
 
 
-def readme_patch(text, sizes):
-    updated, count = re.subn(
+def readme_table(text):
+    matches = re.findall(
         r"^## Package sizes\n\n(?:\|.*\|\n)+\nThese sizes are for .*\n",
-        sizes,
         text,
         flags=re.MULTILINE,
     )
-    require(count == 1, "Expected one README package sizes table")
+    require(len(matches) == 1, "Expected one README package sizes table")
+    return matches[0]
+
+
+def readme_patch(text, sizes):
+    updated = text.replace(readme_table(text), sizes, 1)
     return "".join(
         unified_diff(
             text.splitlines(keepends=True),

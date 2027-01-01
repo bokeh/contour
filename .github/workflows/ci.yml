@@ -42,7 +42,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: cargo build --locked --release --target wasm32-unknown-unknown
@@ -66,9 +67,7 @@ jobs:
           - {label: Windows, os: windows-latest}
           - {label: '1.88', os: ubuntu-24.04, msrv: true}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - if: ${{ !matrix.msrv }}
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
@@ -114,9 +113,7 @@ jobs:
       matrix:
         python: ['3.11', '3.12', '3.13', '3.14', '3.15', '3.15t']
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - &install-uv
         name: Install uv
         run: |
@@ -152,9 +149,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - *install-uv
       - name: Install wheel and checkers
         id: setup
@@ -182,9 +177,7 @@ jobs:
           - {platform: Linux, node: 26, script: test}
           - {platform: Windows, node: 24, script: test}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -225,15 +218,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ github.job }}
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &node24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
@@ -253,9 +245,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ github.job }}
@@ -268,13 +258,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - *checkout
+      - *node24
       - run: rustup component add rustfmt clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -300,10 +285,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: python -m pip install uv==0.13.4
+      - *checkout
+      - &windows-uv
+        run: python -m pip install uv==0.13.4
       - name: Test the installed wheel, examples and types
         run: python tools/dev.py python --types
       - name: Test developer tools
@@ -314,13 +298,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - *checkout
+      - *node24
       - run: rustup component add rustfmt clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -333,6 +312,22 @@ jobs:
           "$(go env GOPATH)\bin" >> $env:GITHUB_PATH
       - run: python tools/dev.py check
 
+  windows-docs:
+    name: Windows docs
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *node24
+      - *windows-uv
+      - &site-install
+        working-directory: site
+        run: npm ci --ignore-scripts
+      - &site-build
+        name: Build the guide and check the embedded module
+        working-directory: site
+        run: npm run build
+
   documentation:
     name: Docs
     needs: build
@@ -342,13 +337,8 @@ jobs:
       id: ${{ steps.docs.outputs.artifact-id }}
       digest: ${{ steps.docs.outputs.artifact-digest }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - *checkout
+      - *node24
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-bin: false
@@ -362,11 +352,9 @@ jobs:
         with:
           name: built-wasm-${{ github.sha }}
           path: target/tested
-      - name: Build the guide and check the embedded module
-        working-directory: site
-        run: |
-          npm ci --ignore-scripts
-          npm run build
+      - *install-uv
+      - *site-install
+      - *site-build
       - run: cmp site/dist/api/contour/contour.wasm target/tested/contour.wasm
       - name: Upload the checked documentation
         id: docs
@@ -386,13 +374,8 @@ jobs:
       artifact-id: ${{ steps.bundle.outputs.artifact-id }}
       artifact-digest: ${{ steps.bundle.outputs.artifact-digest }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - *checkout
+      - *node24
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: built-wasm-${{ github.sha }}
@@ -418,7 +401,7 @@ jobs:
 
   passed:
     name: CI passed
-    needs: [build, rust, python, typing, typescript, wasm, desktop, lint, windows, windows-python, documentation, packaging]
+    needs: [build, rust, python, typing, typescript, wasm, desktop, lint, windows, windows-python, windows-docs, documentation, packaging]
     # A skipped required check can allow a merge, so evaluate unsuccessful runs too.
     if: always()
     runs-on: ubuntu-24.04

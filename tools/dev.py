@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 
+import documentation
 import wheel_checks
 import workspace
 
@@ -36,6 +37,10 @@ def main():
     types.add_argument(
         "--step", choices=wheel_checks.CHECKERS, help="Run a single CI step"
     )
+    commands.add_parser("docs", help="Build rustdoc and the offline WebAssembly demo")
+    commands.add_parser(
+        "prepare-site", help="Generate the inputs for the documentation site"
+    )
     args = parser.parse_args()
 
     os.chdir(workspace.ROOT)
@@ -57,6 +62,10 @@ def main():
             )
         case "types":
             wheel_checks.types(args.step)
+        case "docs":
+            documentation.docs()
+        case "prepare-site":
+            documentation.prepare_site()
 
 
 if __name__ == "__main__":

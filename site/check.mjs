@@ -1,7 +1,7 @@
 // Check generated links, including the rustdoc anchors outside Starlight.
 import assert from 'node:assert/strict'
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { guidePages, repository, site, source } from './guide.mjs'
 import { inspectHtml } from './html.mjs'
 import { versions } from './releases.mjs'
@@ -53,7 +53,7 @@ function checkSiteLink(page, url) {
   assert(pathname.startsWith(site.pathname), page + ' links outside the project base: ' + url)
   const { hash } = url
   let target = resolve(dist, pathname.slice(site.pathname.length))
-  assert(target === dist || target.startsWith(dist + '/'), page + ' links outside the distribution: ' + url)
+  assert(target === dist || target.startsWith(dist + sep), page + ' links outside the distribution: ' + url)
   if (existsSync(target) && statSync(target).isDirectory()) target = resolve(target, 'index.html')
   assert(existsSync(target), page + ' links to missing ' + target)
   if (hash) {
@@ -61,7 +61,7 @@ function checkSiteLink(page, url) {
       anchors.set(target, document(target).ids)
     }
     const ids = anchors.get(target)
-    const range = target.startsWith(resolve('dist/api/src') + '/') && hash.match(/^#(\d+)-(\d+)$/)
+    const range = target.startsWith(resolve('dist/api/src') + sep) && hash.match(/^#(\d+)-(\d+)$/)
     const sourceRange = range && ids.has(range[1]) && ids.has(range[2])
     assert(sourceRange || ids.has(hash.slice(1)) || ids.has(decodeURIComponent(hash.slice(1))), page + ' links to ' + url)
   }

@@ -89,7 +89,7 @@ a { color: #125e5b }
       </div>
     </aside>
   </section>
-  <footer><span id="count">Build the standalone page with sh tools/docs.sh</span>
+  <footer><span id="count">Build the standalone page with python tools/dev.py docs</span>
     <a target="_blank" rel="noopener" href="wasm.html" hidden>Open full size ↗</a>
     <span id="time"></span>
   </footer>
@@ -104,7 +104,7 @@ const lines = $("#lines")
 const play = $("#play")
 document.body.classList.toggle("embedded", window !== window.top)
 $("a").hidden = window === window.top
-if (!$("#samples")) throw Error("Build the demo with sh tools/docs.sh")
+if (!$("#samples")) throw Error("Build the demo with python tools/dev.py docs")
 const samples = JSON.parse($("#samples").textContent)
 async function loadModule(id) {
     const bytes = Uint8Array.from(atob($(id).textContent), c => c.charCodeAt(0))

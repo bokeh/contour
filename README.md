@@ -87,7 +87,7 @@ Run [Contour Lab](demos/README.md) to explore ten interactive fields. Drag a hea
 cargo run --release -p contour-demo
 ```
 
-To try both marching methods in a browser, use a POSIX shell and `base64`, run `sh tools/docs.sh` and open `target/interactive/doc/contour/wasm.html`. The [WebAssembly demo](demos/README.md#browser-demo) also runs offline as a single HTML file.
+To try both marching methods in a browser, run `python tools/dev.py docs` and open `target/interactive/doc/contour/wasm.html`. The [WebAssembly demo](demos/README.md#browser-demo) also runs offline as a single HTML file.
 
 For static plots, the [SVG examples](demos/README.md#svg-examples) render the thermal plate and wave interference without a window system.
 
