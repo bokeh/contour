@@ -7,27 +7,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from lcov import line_counts
+
 SOURCE = Path("python/native/src/lib.rs")
 REPORT = Path("target/coverage/ctypes")
-
-
-def line_counts(lcov):
-    sources = [Path(row[3:]) for row in lcov.splitlines() if row.startswith("SF:")]
-    if sources != [SOURCE]:
-        raise ValueError(f"Expected coverage only for {SOURCE}, got {sources}")
-    counts = {}
-    for row in lcov.splitlines():
-        if row.startswith("DA:"):
-            line, hits, *_ = row[3:].split(",")
-            counts[int(line)] = int(hits)
-    return counts
 
 
 def combine(wheel, unit):
     # Only the wheel defines the production lines. The unit binary also contains
     # tests in the same source file, and its LLVM function hashes can differ.
-    shipped = line_counts(wheel)
-    tests = line_counts(unit)
+    shipped = line_counts(wheel, {SOURCE})[SOURCE]
+    tests = line_counts(unit, {SOURCE})[SOURCE]
     if not any(shipped.values()) or not any(tests.get(n) for n in shipped):
         raise ValueError("Both test runs must exercise the ctypes adapter")
     return {n: hits + tests.get(n, 0) for n, hits in shipped.items()}

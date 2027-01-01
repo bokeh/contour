@@ -11,10 +11,16 @@ def test_combine_counts_only_shipped_lines_once():
 
 
 @pytest.mark.parametrize(
-    "bad", ("", "DA:9,1", "SF:rust/src/lib.rs\nDA:9,1", f"SF:{SOURCE}\nDA:9,0")
+    "bad",
+    (
+        "",
+        "DA:9,1",
+        "SF:rust/src/lib.rs\nDA:9,1\nend_of_record\n",
+        f"SF:{SOURCE}\nDA:9,0\nend_of_record\n",
+    ),
 )
 def test_require_both_runs_to_exercise_the_adapter(bad):
-    good = f"SF:{SOURCE}\nDA:9,1"
+    good = f"SF:{SOURCE}\nDA:9,1\nend_of_record\n"
     with pytest.raises(ValueError):
         combine(bad, good)
     with pytest.raises(ValueError):
