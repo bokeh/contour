@@ -1,67 +1,71 @@
-"""Exercise the release gate with a local stand-in for the GitHub CLI."""
+"""Check the approval gate against recorded shapes of GitHub CLI responses."""
 
-import os
-import subprocess
+import json
 
+import check_release
 import pytest
 
 
 @pytest.fixture
-def gate(tmp_path, monkeypatch):
-    gh = tmp_path / "gh"
-    gh.write_text(
-        """#!/bin/sh
-set -eu
-test "$1" = api
-case "$2" in
-  repos/bokeh/contour/commits/refs/heads/main) echo candidate ;;
-  repos/bokeh/contour/releases/latest) echo v0.1.0 ;;
-  repos/bokeh/contour/commits/refs/tags/v0.1.0) echo "$LATEST" ;;
-  repos/bokeh/contour/commits/refs/tags/v0.1.1) echo candidate ;;
-  repos/bokeh/contour/environments/release)
-    printf '{"protection_rules":[{"type":"required_reviewers","reviewers":%s}]}' "$REVIEWERS" ;;
-  *) exit 1 ;;
-esac
-"""
-    )
-    gh.chmod(0o700)
-    monkeypatch.setenv("PATH", os.pathsep.join((str(tmp_path), os.environ["PATH"])))
+def gate(monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", "bokeh/contour")
-    monkeypatch.setenv("LATEST", "published")
     monkeypatch.setenv("GITHUB_SHA", "candidate")
-    monkeypatch.setenv("REVIEWERS", '[{"reviewer":{"slug":"release-manager"}}]')
+    responses = {
+        "commits/refs/heads/main": {"sha": "candidate"},
+        "releases/latest": {"tag_name": "v0.1.0"},
+        "commits/refs/tags/v0.1.0": {"sha": "published"},
+        "commits/refs/tags/v0.1.1": {"sha": "candidate"},
+        "environments/release": {
+            "protection_rules": [
+                {
+                    "type": "required_reviewers",
+                    "reviewers": [{"reviewer": {"slug": "release-manager"}}],
+                }
+            ]
+        },
+    }
 
-    def check(kind):
-        ref = "refs/heads/main" if kind == "branch" else "refs/tags/v0.1.1"
-        monkeypatch.setenv("GITHUB_REF_TYPE", kind)
-        monkeypatch.setenv("GITHUB_REF", ref)
-        return subprocess.run(
-            ("sh", "tools/check-release.sh"),
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+    def gh(args):
+        cmd, method, endpoint = args
+        assert (cmd, method) == ("gh", "api")
+        assert endpoint.startswith("repos/bokeh/contour/")
+        return json.dumps(
+            responses[endpoint.removeprefix("repos/bokeh/contour/")]
+        ).encode()
 
-    return check
+    monkeypatch.setattr(check_release.subprocess, "check_output", gh)
+    return responses
 
 
-def test_rehearsal_checks_published_tag(gate, monkeypatch):
-    result = gate("branch")
-    assert result.returncode == 0 and "v0.1.0" in result.stdout
-    monkeypatch.setenv("LATEST", "")
-    assert gate("branch").returncode != 0
+def test_rehearsal_checks_published_tag(gate, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_REF_TYPE", "branch")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    check_release.check()
+    assert "Resolved v0.1.0 to published" in capsys.readouterr().out
+    gate["commits/refs/tags/v0.1.0"]["sha"] = ""
+    with pytest.raises(ValueError, match="Cannot resolve"):
+        check_release.check()
 
 
-@pytest.mark.parametrize("kind", ("branch", "tag"))
-def test_ref_and_reviewer_must_match(gate, kind, monkeypatch):
-    assert gate(kind).returncode == 0
-    monkeypatch.setenv("GITHUB_SHA", "old")
-    assert gate(kind).returncode != 0
-    monkeypatch.setenv("GITHUB_SHA", "candidate")
+@pytest.mark.parametrize(
+    "kind,ref", (("branch", "refs/heads/main"), ("tag", "refs/tags/v0.1.1"))
+)
+def test_ref_and_reviewer_must_match(gate, monkeypatch, kind, ref):
+    monkeypatch.setenv("GITHUB_REF_TYPE", kind)
+    monkeypatch.setenv("GITHUB_REF", ref)
+    if kind == "tag":
+        del gate["releases/latest"]
+    check_release.check()
+    gate[f"commits/{ref}"]["sha"] = "old"
+    with pytest.raises(ValueError, match="tested commit"):
+        check_release.check()
+    gate[f"commits/{ref}"]["sha"] = "candidate"
+    (rule,) = gate["environments/release"]["protection_rules"]
     for reviewers in (
-        "[]",
-        '[{"reviewer":{"slug":"other"}}]',
-        '[{"reviewer":{"slug":"release-manager"}},{"reviewer":{}}]',
+        [],
+        [{"reviewer": {"slug": "other"}}],
+        [*rule["reviewers"], {"reviewer": {}}],
     ):
-        monkeypatch.setenv("REVIEWERS", reviewers)
-        assert gate(kind).returncode != 0
+        rule["reviewers"] = reviewers
+        with pytest.raises(ValueError, match="release-manager"):
+            check_release.check()

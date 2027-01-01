@@ -1,6 +1,6 @@
 # Comparing contour implementations
 
-Run `sh tools/bench.sh` from the repository root to measure the Rust kernel, the raw Wasm interface in [Node](wasm.mjs) and the Rust Wasmtime host. The [developer guide](../CONTRIBUTING.md#benchmarks) describes the fixtures and output.
+Run `python tools/dev.py bench` from the repository root to measure the Rust kernel, the raw Wasm interface in [Node](wasm.mjs) and the Rust Wasmtime host. The [developer guide](../CONTRIBUTING.md#benchmarks) describes the fixtures and output.
 
 ## Python
 
@@ -10,15 +10,12 @@ The runner also measures ContourPy on grids and Matplotlib on supplied triangles
 
 ```sh
 cargo build --locked --release --target wasm32-unknown-unknown
-uv venv --python 3.14 work/bench
-uv pip install --python work/bench/bin/python ./python -r benchmarks/requirements-dev.txt
-export MPLCONFIGDIR="$PWD/work/mpl" XDG_CACHE_HOME="$PWD/work"
-work/bench/bin/python benchmarks/benchmark.py outputs/regular
+uv run --no-project --python 3.14 --with ./python --with-requirements benchmarks/requirements-dev.txt benchmarks/benchmark.py outputs/regular
 ```
 
 To run just the [parity checks](parity.py) after building the module, use `python tools/dev.py python --parity`.
 
-For free threading, repeat with `3.14t`, `work/free` and `outputs/free`. Check `environment.json` for the GIL state after imports and at the end. Use `--match wave-2048-both-9` for the changing and fixed two-million-sample wave cases.
+For free threading, repeat with `3.14t` and `outputs/free`. Check `environment.json` for the GIL state after imports and at the end. Use `--match wave-2048-both-9` for the changing and fixed two-million-sample wave cases.
 
 Each case measures three fresh setups and first extractions, then two warm-ups and eight extractions on a reused mesh. The runner shuffles methods within each frame and records milliseconds in `samples.csv`. Timings include input conversion, worker scheduling, merging and copying results into owned arrays. Fixture generation, imports, Wasm compilation and validation happen outside the timed region. The 33-level wave raises the vertex allowance to four million. `linear_bytes` measures Wasm capacity only.
 

@@ -4,7 +4,10 @@ import argparse
 import os
 import subprocess
 
+import bench
 import documentation
+import rehearse
+import rust_coverage
 import wheel_checks
 import workspace
 
@@ -41,6 +44,14 @@ def main():
     commands.add_parser(
         "prepare-site", help="Generate the inputs for the documentation site"
     )
+    benchmarks = commands.add_parser("bench", help="Compare Rust, Wasmtime and Node")
+    benchmarks.add_argument("--native", action="store_true", help="Measure only Rust")
+    commands.add_parser(
+        "coverage", help="Measure Rust kernel coverage and report generated cases"
+    )
+    commands.add_parser(
+        "release", help="Rehearse the release locally without publishing"
+    )
     args = parser.parse_args()
 
     os.chdir(workspace.ROOT)
@@ -66,6 +77,12 @@ def main():
             documentation.docs()
         case "prepare-site":
             documentation.prepare_site()
+        case "bench":
+            bench.benchmark(native=args.native)
+        case "coverage":
+            rust_coverage.measure()
+        case "release":
+            rehearse.rehearse()
 
 
 if __name__ == "__main__":

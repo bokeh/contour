@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from lcov import line_counts, write_summary
+from rust_coverage import llvm_tools
 from wheel_checks import PYTEST, install
 
 SOURCE = Path("python/native/src/lib.rs")
@@ -50,27 +51,24 @@ def profile(tmp, tools, name, binary, command):
             "-instr-profile",
             data,
             "-format=lcov",
-            r"-include-filename-regex=^python/native/src/lib\.rs$",
+            r"-include-filename-regex=^python[/\\]native[/\\]src[/\\]lib\.rs$",
         ),
         text=True,
     )
 
 
 def measure(tmp):
-    sysroot = subprocess.check_output(
-        ("rustc", "--print", "sysroot"), text=True
-    ).strip()
-    host = subprocess.check_output(
-        ("rustc", "--print", "host-tuple"), text=True
-    ).strip()
-    tools = Path(sysroot) / "lib/rustlib" / host / "bin"
-
-    flags = "-C instrument-coverage"
+    tools = llvm_tools()
+    flags = "-C\x1finstrument-coverage"
     python = install(
         tmp,
         "3.14",
         "pytest",
-        env=dict(os.environ, RUSTFLAGS=flags, CARGO_PROFILE_RELEASE_STRIP="none"),
+        env=dict(
+            os.environ,
+            CARGO_ENCODED_RUSTFLAGS=flags,
+            CARGO_PROFILE_RELEASE_STRIP="none",
+        ),
     )
     pattern = "contour_ctypes.dll" if os.name == "nt" else "libcontour_ctypes.*"
     (library,) = (tmp / "env").rglob(pattern)
@@ -89,7 +87,10 @@ def measure(tmp):
             "--target-dir",
             tmp / "unit",
         ),
-        env=dict(os.environ, RUSTFLAGS=f"{flags} --remap-path-prefix={Path.cwd()}=."),
+        env=dict(
+            os.environ,
+            CARGO_ENCODED_RUSTFLAGS=f"{flags}\x1f--remap-path-prefix={Path.cwd()}=.",
+        ),
         text=True,
     )
     (binary,) = (

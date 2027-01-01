@@ -60,14 +60,14 @@ def test_rehearsal_patch_applies_and_detects_later_drift(dist):
     sizes = package_sizes.table(dist, wasm, VERSION)
     path = root / "README.md"
     old = sizes.replace(VERSION, "0.0.1")
-    path.write_text(f"# Contour\n\n{old}\n## Demos\n")
-    patch = package_sizes.readme_patch(path.read_text(), sizes)
+    path.write_text(f"# Contour\n\n{old}\n## Demos\n", encoding="utf-8", newline="\n")
+    patch = package_sizes.readme_patch(path.read_text(encoding="utf-8"), sizes)
     subprocess.run(("git", "apply", "-"), cwd=root, input=patch.encode(), check=True)
-    assert path.read_text() == f"# Contour\n\n{sizes}\n## Demos\n"
-    assert not package_sizes.readme_patch(path.read_text(), sizes)
+    assert path.read_text(encoding="utf-8") == f"# Contour\n\n{sizes}\n## Demos\n"
+    assert not package_sizes.readme_patch(path.read_text(encoding="utf-8"), sizes)
     (dist / NPM).write_bytes(b"n" * 4096)
     assert package_sizes.readme_patch(
-        path.read_text(), package_sizes.table(dist, wasm, VERSION)
+        path.read_text(encoding="utf-8"), package_sizes.table(dist, wasm, VERSION)
     )
     with pytest.raises(ValueError, match="one README"):
         package_sizes.readme_patch("Missing table", sizes)

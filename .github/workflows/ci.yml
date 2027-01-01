@@ -90,7 +90,7 @@ jobs:
         if: matrix.coverage
         run: |
           rustup component add llvm-tools-preview
-          sh tools/coverage.sh
+          python3 tools/dev.py coverage
       - name: Upload Rust coverage reports
         if: matrix.coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -277,7 +277,7 @@ jobs:
         env:
           SKIP: rustfmt
         run: pipx run --spec pre-commit==4.7.0 pre-commit run --all-files --hook-stage pre-commit
-      - name: Test the release checks
+      - name: Test developer tools
         run: pipx run --spec pre-commit==4.7.0 pre-commit run release-checks --hook-stage pre-push --all-files --verbose
 
   windows-python:
