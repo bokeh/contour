@@ -50,7 +50,12 @@ def demo_modules():
     build_wasm("target/mesher", "-p", "contour-demo-mesher")
 
 
-def tests(*, desktop=True):
+def workspace_features(quick):
+    # Both tests and Clippy would otherwise build Wasmtime and the desktop GUI.
+    return "--no-default-features" if quick else "--all-features"
+
+
+def tests(*, desktop=True, quick=False):
     run("cargo", "test", "--locked")
     for example in ("quickstart", "recipes", "grid", "triangles", "saddle"):
         run("cargo", "run", "--locked", "--example", example)
@@ -70,12 +75,12 @@ def tests(*, desktop=True):
         "--locked",
         "--workspace",
         "--release",
-        "--all-features",
+        workspace_features(quick),
         *exclude,
     )
 
 
-def lint():
+def lint(*, quick=False):
     run("cargo", "fmt", "--all", "--check")
     run(
         "cargo",
@@ -88,7 +93,8 @@ def lint():
         "--",
         "--check",
     )
-    run("actionlint")
+    if not quick:
+        run("actionlint")
     flags = (
         "--",
         "-Dwarnings",
@@ -100,7 +106,7 @@ def lint():
         "-Dclippy::todo",
     )
     clippy = ("cargo", "clippy", "--locked", "--release")
-    run(*clippy, "--workspace", "--all-features", "--all-targets", *flags)
+    run(*clippy, "--workspace", workspace_features(quick), "--all-targets", *flags)
     run(
         *clippy,
         "--target",
@@ -126,7 +132,7 @@ def lint():
     )
 
 
-def check():
-    tests()
-    lint()
+def check(*, quick=False):
+    tests(quick=quick)
+    lint(quick=quick)
     run("cargo", "doc", "--locked", "--no-deps")

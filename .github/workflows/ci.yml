@@ -296,7 +296,7 @@ jobs:
   windows:
     name: Windows workspace
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - *checkout
       - *node24
@@ -306,11 +306,7 @@ jobs:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci --ignore-scripts --prefix typescript
-      - name: Install actionlint
-        run: |
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-          "$(go env GOPATH)\bin" >> $env:GITHUB_PATH
-      - run: python -m tools.dev check
+      - run: python -m tools.dev check --quick
 
   windows-docs:
     name: Windows docs

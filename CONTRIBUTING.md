@@ -49,6 +49,7 @@ The [workspace checks](tools/workspace.py) are the same ones CI runs. Add `--hel
 | `python -m tools.dev test` | Rust tests, native examples, freshly built WebAssembly modules and headless Contour Lab tests |
 | `python -m tools.dev lint` | Rustfmt, Clippy, error table checks, actionlint and Oxlint |
 | `python -m tools.dev check` | `test`, `lint` and rustdoc |
+| `python -m tools.dev check --quick` | The same checks without Wasmtime, the desktop GUI or actionlint |
 | `python -m tools.python test --types` | Installed wheel, examples, pytest and three type checkers |
 | `python -m tools.docs` | Rust reference and offline browser demo |
 | `python -m tools.rust_coverage` | Rust kernel coverage and generated case counts |
@@ -207,16 +208,18 @@ The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `ma
 | --- | --- |
 | Native kernel and private ctypes ABI | Latest stable Rust on Linux, macOS and Windows |
 | Packaged kernel | Rust 1.88 on Linux, with and without default features |
-| WebAssembly | Pinned Rust toolchain, Node 24 and parity with the Python 3.14 wheel on Linux |
-| Contour Lab desktop | Headless tests with the pinned Rust toolchain on Linux and Windows |
+| WebAssembly | Node 24 on Linux and Windows, plus Wasmtime and parity with the Python 3.14 wheel on Linux |
+| Contour Lab desktop | Headless tests with the pinned Rust toolchain on Linux |
 | TypeScript API | Installed npm package on Node 22, 24 and 26 on Linux and Node 24 on Windows |
 | Python API | Installed wheel on CPython 3.11 through 3.15 and free-threaded 3.15 on Linux, plus 3.14 on Windows |
 | Python types | mypy, Pyright and ty on CPython 3.14 on Linux and Windows |
-| Developer tools | Workspace checks, pytest and the full documentation build on Linux and Windows |
+| Developer tools | Full workspace checks on Linux, quick checks on Windows, pytest and the full documentation build on both |
 
 Run `python -m tools.dev test --no-desktop` to reproduce the WebAssembly suite or use the [desktop test command](#examples-and-demos) for Contour Lab. Without arguments, `python -m tools.dev test` runs both. Linux caches compiled Rust dependencies for WebAssembly, Contour Lab, lint and documentation. The Windows workspace job also caches Rust dependencies. Only `main` updates those caches.
 
-The TypeScript tests check that the installed package embeds the Wasm module built on the same runner. The Windows workspace runs `python -m tools.dev check` in PowerShell. On Linux, the WebAssembly, TypeScript and documentation jobs also compare their rebuilt modules with the shared artifact used for the release bundle. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
+The Windows workspace job runs `python -m tools.dev check --quick` in PowerShell. It passes `--no-default-features` to native workspace tests and Clippy to avoid compiling Wasmtime and the desktop GUI. It still checks both Wasm configurations, the examples, generated error tables, formatting, JavaScript lint and rustdoc.
+
+The TypeScript tests check that the installed package embeds the Wasm module built on the same runner. On Linux, the WebAssembly, TypeScript and documentation jobs also compare their rebuilt modules with the shared artifact used for the release bundle. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
 
 ## GitHub Pages
 
