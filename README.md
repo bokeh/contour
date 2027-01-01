@@ -1,6 +1,6 @@
 # Line coverage
 
-[CI run](https://github.com/bokeh/contour/actions/runs/53073516643) for [`a0e8827`](https://github.com/bokeh/contour/commit/a0e88270c0bb9a746fcde6dc46b85f12006aa893) on `main`.
+[CI run](https://github.com/bokeh/contour/actions/runs/53074792306) for [`24d9703`](https://github.com/bokeh/contour/commit/24d9703f1bae9d2eb56cec9f4f606de93b8d73f6) on `main`.
 
 | Component | Covered | Measured | Coverage |
 | --- | ---: | ---: | ---: |
