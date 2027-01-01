@@ -7,7 +7,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from lcov import line_counts
+from lcov import line_counts, write_summary
+from wheel_checks import PYTEST, install
 
 SOURCE = Path("python/native/src/lib.rs")
 REPORT = Path("target/coverage/ctypes")
@@ -65,14 +66,15 @@ def measure(tmp):
     tools = Path(sysroot) / "lib/rustlib" / host / "bin"
 
     flags = "-C instrument-coverage"
-    subprocess.run(
-        ("sh", "tools/install-wheel.sh", "3.14", tmp, "pytest"),
+    python = install(
+        tmp,
+        "3.14",
+        "pytest",
         env=dict(os.environ, RUSTFLAGS=flags, CARGO_PROFILE_RELEASE_STRIP="none"),
-        check=True,
     )
-    (library,) = (tmp / "env").rglob("libcontour_ctypes.*")
-    pytest = (tmp / "env/bin/python", "-m", "pytest", "-q", "python/tests")
-    wheel = profile(tmp, tools, "wheel", library, pytest)
+    pattern = "contour_ctypes.dll" if os.name == "nt" else "libcontour_ctypes.*"
+    (library,) = (tmp / "env").rglob(pattern)
+    wheel = profile(tmp, tools, "wheel", library, (python, *PYTEST))
 
     build = subprocess.check_output(
         (
@@ -119,10 +121,7 @@ def main():
         f"Uncovered lines: {', '.join(missed) or 'none'}\n"
     )
     print(summary)
-    (REPORT / "summary.md").write_text(summary)
-    if path := os.getenv("GITHUB_STEP_SUMMARY"):
-        with Path(path).open("a") as output:
-            output.write(summary)
+    write_summary(REPORT, summary)
 
 
 if __name__ == "__main__":

@@ -101,7 +101,7 @@ Look up signatures and types in the [Rust API](https://contour.bokeh.org/api/con
 
 ## Development
 
-Use `cargo test --locked` for the kernel, `python tools/dev.py check` for the Rust workspace and WebAssembly, `npm test --prefix typescript` for the npm package and `sh tools/test-python.sh` for the Python wheel. See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites and focused runs. The native API is provisional. The [geometry contract and limits](rust/docs/API.md) describe the shared kernel. The [Python API](https://contour.bokeh.org/python-api/#limits) explains how limits apply across workers.
+Use `cargo test --locked` for the kernel, `python tools/dev.py check` for the Rust workspace and WebAssembly, `npm test --prefix typescript` for the npm package and `python tools/dev.py python` for the Python wheel. See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites and focused runs. The native API is provisional. The [geometry contract and limits](rust/docs/API.md) describe the shared kernel. The [Python API](https://contour.bokeh.org/python-api/#limits) explains how limits apply across workers.
 
 ## License
 

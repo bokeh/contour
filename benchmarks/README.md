@@ -16,7 +16,7 @@ export MPLCONFIGDIR="$PWD/work/mpl" XDG_CACHE_HOME="$PWD/work"
 work/bench/bin/python benchmarks/benchmark.py outputs/regular
 ```
 
-To run just the [parity checks](parity.py) after building the module, use `sh tools/test-python.sh 3.14 --parity`.
+To run just the [parity checks](parity.py) after building the module, use `python tools/dev.py python --parity`.
 
 For free threading, repeat with `3.14t`, `work/free` and `outputs/free`. Check `environment.json` for the GIL state after imports and at the end. Use `--match wave-2048-both-9` for the changing and fixed two-million-sample wave cases.
 

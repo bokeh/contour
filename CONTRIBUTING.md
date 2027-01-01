@@ -81,16 +81,16 @@ Add accepted and rejected calls to the [TypeScript consumer test](typescript/tes
 
 ### Python
 
-Install `uv` and a platform linker. The [wheel check](tools/test-python.sh) builds the source archive and a wheel from it, installs the wheel in a temporary environment and runs the [examples](python/examples/) and [tests](python/tests/). It checks the package versions, license copies and archive contents.
+Install `uv` and a platform linker. The [wheel check](tools/wheel_checks.py) builds the source archive and a wheel from it, installs the wheel in a temporary environment and runs the [examples](python/examples/) and [tests](python/tests/). It checks the package versions, license copies and archive contents.
 
 ```sh
-CONTOUR_CHECK_TYPES=1 sh tools/test-python.sh 3.14
-sh tools/test-python.sh 3.14t
+python tools/dev.py python --types
+python tools/dev.py python --version 3.14t
 uvx ruff@0.17.8 format --check python benchmarks tools
 uvx ruff@0.17.8 check python benchmarks tools
 ```
 
-Setting `CONTOUR_CHECK_TYPES=1` runs [mypy, Pyright and ty](tools/typecheck.sh) on the implementation and then on the examples and [wheel consumer](python/typing/consumer.py) separately. Mypy and [Pyright](python/pyproject.toml) use strict mode. Pyright also checks the installed package for incomplete public types. Warnings fail the ty check. In CI, look under **Python types** for a separate step and log for each checker. [Ruff](.ruff.toml) targets Python 3.11 across the package, benchmarks and release tools.
+Adding `--types` runs [mypy, Pyright and ty](tools/wheel_checks.py) on the implementation and then on the examples and [wheel consumer](python/typing/consumer.py) separately. Mypy and [Pyright](python/pyproject.toml) use strict mode. Pyright also checks the installed package for incomplete public types. Warnings fail the ty check. Run `python tools/dev.py types` to check types on a freshly installed wheel without running the test suite. In CI, look under **Python types** for a separate step and log for each checker. [Ruff](.ruff.toml) targets Python 3.11 across the package, benchmarks and release tools.
 
 Add valid calls and `assert_type` checks to the wheel consumer, which also runs as a Python script. Put [rejected calls](python/typing/rejected.py) on separate lines with the expected error codes. If a checker starts accepting a call, the unused ignore fails its CI step. Keep shape and value checks in [pytest](python/tests/).
 
@@ -102,7 +102,7 @@ For [parity checks](benchmarks/parity.py), build the standalone WebAssembly modu
 
 ```sh
 cargo build --locked --release --target wasm32-unknown-unknown
-sh tools/test-python.sh 3.14 --parity
+python tools/dev.py python --parity
 ```
 
 Keep the version in `rust/Cargo.toml`, `typescript/package.json` and its lockfile, `python/pyproject.toml` and `python/native/Cargo.toml` in sync. The Rust and Python distributions each include a copy of the root license.
@@ -332,7 +332,7 @@ The tests simulate pointer input and display scaling in memory. Only launching t
 ```sh
 rustup component add llvm-tools-preview
 sh tools/coverage.sh
-sh tools/test-python.sh 3.14 --coverage
+python tools/dev.py python --coverage
 python3 tools/ctypes_coverage.py
 cargo run --locked --release -p contour-tools --bin mutations
 ```

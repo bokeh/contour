@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 
+import wheel_checks
 import workspace
 
 
@@ -16,6 +17,25 @@ def main():
     commands.add_parser(
         "lint", help="Check formatting, generated files and code quality"
     )
+    wheel = commands.add_parser(
+        "python", help="Build and test an installed Python wheel"
+    )
+    wheel.add_argument(
+        "--version", default="3.14", help="Interpreter requested from uv"
+    )
+    wheel.add_argument("--types", action="store_true", help="Run the type checkers too")
+    wheel.add_argument(
+        "--parity", action="store_true", help="Compare with the built Wasm module"
+    )
+    wheel.add_argument(
+        "--coverage", action="store_true", help="Measure Python API coverage"
+    )
+    types = commands.add_parser(
+        "types", help="Check Python types with mypy, Pyright and ty"
+    )
+    types.add_argument(
+        "--step", choices=wheel_checks.CHECKERS, help="Run a single CI step"
+    )
     args = parser.parse_args()
 
     os.chdir(workspace.ROOT)
@@ -27,6 +47,16 @@ def main():
             workspace.tests(desktop=not args.no_desktop)
         case "lint":
             workspace.lint()
+        case "python":
+            wheel_checks.check(
+                args.version,
+                parity=args.parity,
+                measure=args.coverage,
+                types=args.types,
+                dist=os.getenv("CONTOUR_DIST_DIR"),
+            )
+        case "types":
+            wheel_checks.types(args.step)
 
 
 if __name__ == "__main__":

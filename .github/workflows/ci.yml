@@ -124,7 +124,7 @@ jobs:
           .venv/bin/python -m pip install uv==0.13.4
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Test the installed Python wheel and native ABI
-        run: sh tools/test-python.sh '${{ matrix.python }}' ${{ matrix.python == '3.14' && '--coverage' || '' }}
+        run: python3 tools/dev.py python --version '${{ matrix.python }}' ${{ matrix.python == '3.14' && '--coverage' || '' }}
       - name: Upload Python coverage report and source
         if: matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -151,8 +151,6 @@ jobs:
     name: Python types
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      PYTHON: target/typing/env/bin/python
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,17 +158,15 @@ jobs:
       - *install-uv
       - name: Install wheel and checkers
         id: setup
-        run: |
-          sh tools/install-wheel.sh 3.14 target/typing
-          sh tools/typecheck.sh "$PYTHON" setup
+        run: python3 tools/dev.py types --step setup
       - name: mypy
-        run: sh tools/typecheck.sh "$PYTHON" mypy
+        run: python3 tools/dev.py types --step mypy
       - name: Pyright
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh tools/typecheck.sh "$PYTHON" pyright
+        run: python3 tools/dev.py types --step pyright
       - name: ty
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh tools/typecheck.sh "$PYTHON" ty
+        run: python3 tools/dev.py types --step ty
 
   typescript:
     name: TS (${{ matrix.platform }}, Node ${{ matrix.node }})
@@ -250,7 +246,7 @@ jobs:
         run: cmp target/wasm32-unknown-unknown/release/contour.wasm target/built/contour.wasm
       - *install-uv
       - name: Compare the native Python wheel with WebAssembly
-        run: sh tools/test-python.sh 3.14 --parity
+        run: python3 tools/dev.py python --parity
 
   desktop:
     name: Contour Lab
@@ -298,6 +294,20 @@ jobs:
         run: pipx run --spec pre-commit==4.7.0 pre-commit run --all-files --hook-stage pre-commit
       - name: Test the release checks
         run: pipx run --spec pre-commit==4.7.0 pre-commit run release-checks --hook-stage pre-push --all-files --verbose
+
+  windows-python:
+    name: Windows Python
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python -m pip install uv==0.13.4
+      - name: Test the installed wheel, examples and types
+        run: python tools/dev.py python --types
+      - name: Test developer tools
+        run: uvx pytest@9.2.0 -q tools
 
   windows:
     name: Windows workspace
@@ -408,7 +418,7 @@ jobs:
 
   passed:
     name: CI passed
-    needs: [build, rust, python, typing, typescript, wasm, desktop, lint, windows, documentation, packaging]
+    needs: [build, rust, python, typing, typescript, wasm, desktop, lint, windows, windows-python, documentation, packaging]
     # A skipped required check can allow a merge, so evaluate unsuccessful runs too.
     if: always()
     runs-on: ubuntu-24.04

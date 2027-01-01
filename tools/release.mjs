@@ -8,14 +8,14 @@ const revision = checkSource()
 mkdirSync('target', { recursive: true })
 const dist = mkdtempSync(resolve('target', 'rehearsal-'))
 const run = (command, ...args) => execFileSync(command, args, {
-  stdio: 'inherit', env: { ...process.env, CONTOUR_DIST_DIR: dist, CONTOUR_CHECK_TYPES: '1' },
+  stdio: 'inherit', env: { ...process.env, CONTOUR_DIST_DIR: dist },
 })
 
 run('uvx', 'pytest@9.2.0', '-q', 'tools')
 run('python3', 'tools/dev.py', 'check')
 run('cargo', 'package', '--locked', '-p', 'bokeh-contour')
 run('npm', 'test', '--prefix', 'typescript')
-run('sh', 'tools/test-python.sh', '3.14', '--parity')
+run('python3', 'tools/dev.py', 'python', '--parity', '--types')
 run('npm', 'run', 'build', '--prefix', 'site')
 const { version } = await stageBundle(revision)
 const crate = 'bokeh-contour-' + version + '.crate'
