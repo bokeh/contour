@@ -1,6 +1,7 @@
 # Bokeh Contour
 
 [![CI](https://img.shields.io/github/actions/workflow/status/bokeh/contour/ci.yml?branch=main&label=CI)](https://github.com/bokeh/contour/actions/workflows/ci.yml)
+[![Combined line coverage](https://raw.githubusercontent.com/bokeh/contour/coverage/coverage.svg)](https://github.com/bokeh/contour/tree/coverage)
 [![Documentation](https://img.shields.io/badge/docs-guide-146b87)](https://contour.bokeh.org/)
 [![crates.io](https://img.shields.io/crates/v/bokeh-contour)](https://crates.io/crates/bokeh-contour)
 [![npm](https://img.shields.io/npm/v/@bokeh/contour)](https://www.npmjs.com/package/@bokeh/contour)

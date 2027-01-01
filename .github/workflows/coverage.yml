@@ -1,0 +1,66 @@
+name: Coverage badge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  badge:
+    name: Update badge
+    if: >-
+      github.repository == 'bokeh/contour' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: coverage-badge
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: coverage-*-${{ github.sha }}
+          path: ${{ runner.temp }}/reports
+      - name: Combine line coverage
+        env:
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          python3 tools/coverage_badge.py "$RUNNER_TEMP/reports" "$RUNNER_TEMP/badge"
+          cat "$RUNNER_TEMP/badge/README.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Update the coverage branch
+        working-directory: ${{ runner.temp }}/badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Start a separate history with just the two generated files.
+          git init -q -b coverage
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config credential.helper '!gh auth git-credential'
+          tip=$(git ls-remote --heads origin refs/heads/coverage)
+          if [[ -n "$tip" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/coverage
+            git update-ref HEAD FETCH_HEAD
+          fi
+          git add README.md coverage.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Coverage for $GITHUB_SHA"
+
+          # A newer push may have arrived while we downloaded the reports.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/heads/main" --jq .sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            git push origin HEAD:refs/heads/coverage
+          fi

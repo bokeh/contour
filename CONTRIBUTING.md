@@ -325,6 +325,10 @@ For TypeScript coverage, run `npm run coverage` from `typescript/`. This runs th
 
 GitHub job summaries show the counts, and separate coverage artifacts keep the reports for 14 days. Coverage currently reports results without enforcing percentage thresholds. The WebAssembly job tests the ordinary release module.
 
+The [README badge](https://github.com/bokeh/contour/tree/coverage) links to the breakdown by component and the CI run behind it. Each source line with an LCOV `DA` record counts once across the four reports. The combined percentage divides covered lines by measured lines. Some tools include additional lines in their summary totals.
+
+After CI succeeds on the current tip of `main`, the [badge workflow](.github/workflows/coverage.yml) updates only `coverage.svg` and `README.md` on the separate `coverage` branch. Pull requests, release runs and incomplete reports leave the previous badge in place.
+
 The mutation runner compiles isolated copies under `target/mutations`. Each introduced fault must fail its named test. Compiler errors and timeouts count as failures of the runner.
 
 ## Benchmarks
