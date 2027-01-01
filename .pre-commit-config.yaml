@@ -40,8 +40,8 @@ repos:
         pass_filenames: false
       - id: lint
         name: Contour workspace lint
-        language: system
-        entry: sh tools/lint.sh
+        language: python
+        entry: python tools/dev.py lint
         pass_filenames: false
         stages: [pre-push]
       - id: release-checks

@@ -30,13 +30,13 @@ The native crate forbids unsafe Rust, including the host entry points compiled f
 
 ## Everyday changes
 
-Run `cargo test --locked` for the kernel, or filter by test name with `cargo test --locked saddle`. To check the Rust workspace and WebAssembly, install the formatter and linter with `rustup component add rustfmt clippy` and install ShellCheck and actionlint. Run `npm ci --ignore-scripts` in `typescript/`, then use this command from a POSIX shell.
+Run `cargo test --locked` for the kernel, or filter by test name with `cargo test --locked saddle`. To check the Rust workspace and WebAssembly, install the formatter and linter with `rustup component add rustfmt clippy` and install Python 3.11 or newer and actionlint. Run `npm ci --ignore-scripts` in `typescript/`, then run the following command from the repository root. Use `python3` if that is the name of your Python interpreter.
 
 ```sh
-sh tools/check.sh
+python tools/dev.py check
 ```
 
-The [check script](tools/check.sh) runs the [test script](tools/test.sh), [lint script](tools/lint.sh) and Rust documentation checks. The lint script runs Rustfmt, Clippy, ShellCheck, actionlint and Oxlint for the TypeScript package and JavaScript tooling. The test script builds a fresh release WebAssembly module before testing the Wasmtime host and runs the headless desktop tests. Coverage and fault injection are separate, optional checks.
+The [developer commands](tools/dev.py) use the [workspace checks](tools/workspace.py). `check` runs `test`, `lint` and Rust documentation checks. `lint` runs Rustfmt, Clippy, actionlint and Oxlint for the TypeScript package and JavaScript tooling. `test` builds a fresh release WebAssembly module before testing the Wasmtime host and runs the headless desktop tests. Coverage and fault injection are separate, optional checks.
 
 Clippy checks the full native workspace and separately compiles the kernel and demo mesher for `wasm32-unknown-unknown`. Explain each unsafe block in the ctypes adapter with a nearby `SAFETY` comment that identifies what guarantees the pointer's validity and lifetime.
 
@@ -62,7 +62,7 @@ pre-commit install --install-hooks --allow-missing-config
 
 The [configuration](.pre-commit-config.yaml) checks staged files for whitespace, line endings, merge conflicts and malformed JSON, TOML or YAML. It runs Ruff for Python and workspace Rustfmt when Rust files change. Review and stage any automatic whitespace fixes before retrying the commit.
 
-Before a push, the hooks run `sh tools/lint.sh` and the release validation tests. Install the development tools above, jq and Python 3.11 or newer. Pre-commit installs pytest in an isolated environment. Run either stage manually from the repository root.
+Before a push, the hooks run `python tools/dev.py lint` and the release validation tests. Install the development tools above, jq and Python 3.11 or newer. Pre-commit installs pytest in an isolated environment. Run either stage manually from the repository root.
 
 ```sh
 pre-commit run --all-files --hook-stage pre-commit
@@ -149,7 +149,7 @@ The site builds [the TypeScript package](typescript/) with its own pinned compil
 
 The [TypeScript API reference](site/src/content/docs/typescript-api.mdx) uses declarations generated from [the package source](typescript/src/index.ts) by the site's TypeScript compiler. Use `signature()` to include types and methods. The site build checks that the reference covers them all.
 
-Keep each reader path in its owning source. The Rust tutorial displays the programs in [rust/examples/](rust/examples), including the small [Quickstart programs](site/src/content/docs/quickstart.mdx) and the saddle comparison. The raw-Wasm tutorial displays [wasm/examples/wasm.mjs](wasm/examples/wasm.mjs) and its [browser loader](wasm/examples/wasm-browser.mjs). `sh tools/check.sh` executes all five native examples, checks the standalone and opt-out Wasm exports, and runs [the raw-Wasm assertions](wasm/examples/check-wasm.mjs) and [demo mesher checks](demos/mesher/check.mjs). Rustdoc runs the README and native reference snippets. The TypeScript package tests compile and execute its README snippets and the shared Quickstart and recipe programs. The home page, Quickstart and API recipes extract named regions from these executable sources. The Python guide also reads the executable [grid example](python/examples/waves.py). Update the [Python reference](site/src/content/docs/python-api.mdx) when changing its public API. Keep inputs and expected geometry aligned across languages. Guide pages explain mesh choice and geometry. Contributor commands stay here, and protocol details stay in `wasm/ABI.md`.
+Keep each reader path in its owning source. The Rust tutorial displays the programs in [rust/examples/](rust/examples), including the small [Quickstart programs](site/src/content/docs/quickstart.mdx) and the saddle comparison. The raw-Wasm tutorial displays [wasm/examples/wasm.mjs](wasm/examples/wasm.mjs) and its [browser loader](wasm/examples/wasm-browser.mjs). `python tools/dev.py check` executes all five native examples, checks the standalone and opt-out Wasm exports, and runs [the raw-Wasm assertions](wasm/examples/check-wasm.mjs) and [demo mesher checks](demos/mesher/check.mjs). Rustdoc runs the README and native reference snippets. The TypeScript package tests compile and execute its README snippets and the shared Quickstart and recipe programs. The home page, Quickstart and API recipes extract named regions from these executable sources. The Python guide also reads the executable [grid example](python/examples/waves.py). Update the [Python reference](site/src/content/docs/python-api.mdx) when changing its public API. Keep inputs and expected geometry aligned across languages. Guide pages explain mesh choice and geometry. Contributor commands stay here, and protocol details stay in `wasm/ABI.md`.
 
 ## Check the binary interface
 
@@ -194,7 +194,7 @@ The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `ma
 | Python API | Installed wheel on CPython 3.11 through 3.15 and free-threaded 3.15 on Linux |
 | Python types | mypy, Pyright and ty on CPython 3.14 on Linux |
 
-Run `sh tools/test.sh --no-desktop` to reproduce the WebAssembly suite or use the [desktop test command](#examples-and-demos) for Contour Lab. Without arguments, `sh tools/test.sh` runs both. The WebAssembly, desktop, lint and documentation jobs each cache compiled Rust dependencies. Only `main` updates those caches.
+Run `python tools/dev.py test --no-desktop` to reproduce the WebAssembly suite or use the [desktop test command](#examples-and-demos) for Contour Lab. Without arguments, `python tools/dev.py test` runs both. The WebAssembly, desktop, lint and documentation jobs each cache compiled Rust dependencies. Only `main` updates those caches.
 
 The TypeScript tests check that the installed package embeds the Wasm module built on the same runner. On Linux, the WebAssembly, TypeScript and documentation jobs also compare their rebuilt modules with the shared artifact used for the release bundle. Linux CI measures [coverage](#coverage-and-fault-injection) for the Rust kernel, the Python API, the Rust ctypes adapter and the TypeScript API.
 

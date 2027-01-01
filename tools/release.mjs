@@ -12,7 +12,7 @@ const run = (command, ...args) => execFileSync(command, args, {
 })
 
 run('uvx', 'pytest@9.2.0', '-q', 'tools')
-run('sh', 'tools/check.sh')
+run('python3', 'tools/dev.py', 'check')
 run('cargo', 'package', '--locked', '-p', 'bokeh-contour')
 run('npm', 'test', '--prefix', 'typescript')
 run('sh', 'tools/test-python.sh', '3.14', '--parity')
